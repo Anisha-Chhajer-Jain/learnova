@@ -7,6 +7,7 @@ const StudySession = require("../src/models/StudySession");
 const User = require("../src/models/User");
 const { cleanAttachmentList, isDateOnly, isEmail, isTime } = require("../src/utils/validation");
 const { parseQuizResponse } = require("../src/services/quiz");
+const { parseStudyPlanResponse, validateStudyPlanInput } = require("../src/services/studyPlan");
 
 test("date and time helpers accept valid values and reject impossible ones", () => {
   assert.equal(isDateOnly("2024-02-29"), true);
@@ -44,6 +45,33 @@ test("quiz parser rejects malformed and incomplete questions", () => {
     message: /incomplete quiz/,
     status: 502,
   });
+});
+
+test("study plan input and response are validated and scheduled into safe time slots", () => {
+  const input = {
+    goal: "Review cell biology",
+    date: "2026-11-22",
+    startTime: "16:00",
+    availableMinutes: 90,
+    breakMinutes: 10,
+  };
+  assert.equal(validateStudyPlanInput(input), null);
+  assert.match(validateStudyPlanInput({ ...input, availableMinutes: 20 }), /between 30 and 480/);
+
+  const plan = parseStudyPlanResponse(JSON.stringify({
+    sessions: [
+      { title: "Review cells", subject: "Biology", description: "Revise cell parts.", durationMinutes: 40 },
+      { title: "Practice questions", subject: "Biology", description: "Answer short questions.", durationMinutes: 35 },
+    ],
+  }), input);
+  assert.deepEqual(plan.sessions.map(({ startTime, endTime }) => [startTime, endTime]), [
+    ["16:00", "16:40"],
+    ["16:50", "17:25"],
+  ]);
+  assert.throws(() => parseStudyPlanResponse(
+    '{"sessions":[{"title":"Too long","subject":"Biology","description":"","durationMinutes":120}]}',
+    { ...input, availableMinutes: 60 },
+  ), /exceeds your available study time/);
 });
 
 test("attachment validation keeps safe metadata and drops local device paths", () => {

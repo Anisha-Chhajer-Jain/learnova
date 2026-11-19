@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
   SafeAreaView,
@@ -12,6 +11,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import AppDialog from "../../components/AppDialog";
 import { useMedia } from "../../context/MediaContext";
 import colors from "../../theme/colors";
 
@@ -41,6 +41,7 @@ export default function FileSystemScreen() {
   const [busy, setBusy] = useState(false);
   const [busyFile, setBusyFile] = useState("");
   const [error, setError] = useState("");
+  const [dialog, setDialog] = useState(null);
 
   const loadFiles = useCallback(async () => {
     try {
@@ -150,23 +151,22 @@ export default function FileSystemScreen() {
   }
 
   function removeFile(file) {
-    Alert.alert("Delete saved document?", `${file.name} will be removed from this device.`, [
-      { text: "Keep file", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await FileSystem.deleteAsync(file.uri, { idempotent: true });
-            const updatedFiles = savedFiles.filter((item) => item.uri !== file.uri);
-            await AsyncStorage.setItem(SAVED_FILES_KEY, JSON.stringify(updatedFiles));
-            setSavedFiles(updatedFiles);
-          } catch (deleteError) {
-            setError(deleteError.message || "Could not delete this document.");
-          }
-        },
+    setDialog({
+      title: "Delete saved document?",
+      message: `${file.name} will be removed from this device.`,
+      confirmLabel: "Delete",
+      onConfirm: async () => {
+        setDialog(null);
+        try {
+          await FileSystem.deleteAsync(file.uri, { idempotent: true });
+          const updatedFiles = savedFiles.filter((item) => item.uri !== file.uri);
+          await AsyncStorage.setItem(SAVED_FILES_KEY, JSON.stringify(updatedFiles));
+          setSavedFiles(updatedFiles);
+        } catch (deleteError) {
+          setError(deleteError.message || "Could not delete this document.");
+        }
       },
-    ]);
+    });
   }
 
   return (
@@ -206,6 +206,14 @@ export default function FileSystemScreen() {
           </View>
         )}
       </View>
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={dialog?.onConfirm}
+      />
     </SafeAreaView>
   );
 }

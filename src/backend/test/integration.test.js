@@ -41,6 +41,26 @@ test("authenticated API flows work with an isolated MongoDB test database", {
     assert.equal(user.email, email);
     assert.equal(user.passwordHash, undefined);
     assert.ok(token);
+    assert.equal(user.preferences.dailyStudyGoalMinutes, 120);
+    const preferenceResponse = await send("/auth/me", {
+      method: "PATCH",
+      token,
+      body: {
+        name: "Updated Student",
+        preferences: { dailyStudyGoalMinutes: 180, weekStartsOn: "Sunday", defaultReminderMinutes: 10 },
+      },
+    });
+    const preferenceBody = await preferenceResponse.json();
+    assert.equal(preferenceResponse.status, 200, preferenceBody.message);
+    const updatedProfile = preferenceBody.user;
+    assert.equal(updatedProfile.name, "Updated Student");
+    assert.equal(updatedProfile.preferences.dailyStudyGoalMinutes, 180);
+    assert.equal(updatedProfile.preferences.weekStartsOn, "Sunday");
+    assert.equal((await send("/auth/me", {
+      method: "PATCH",
+      token,
+      body: { preferences: { dailyStudyGoalMinutes: 900 } },
+    })).status, 400);
     const duplicateRegistration = await send("/auth/register", {
       method: "POST",
       body: { name: "Campus Student", email, password: "student-password-123" },
@@ -122,8 +142,8 @@ test("authenticated API flows work with an isolated MongoDB test database", {
     assert.equal((await focusResponse.json()).studySession.actualMinutes, 25);
 
     const completeResponse = await send(
-      `/study-sessions/${(await planResponse.clone().json()).studySession._id}/complete`,
-      { method: "PATCH", token },
+      `/study-sessions/${(await planResponse.clone().json()).studySession._id}`,
+      { method: "PATCH", token, body: { status: "completed" } },
     );
     assert.equal(completeResponse.status, 200);
     const completedSession = (await completeResponse.json()).studySession;
@@ -157,6 +177,24 @@ test("authenticated API flows work with an isolated MongoDB test database", {
       body: { question: "Explain cells" },
     });
     assert.equal(aiResponse.status, 503);
+    const invalidPlanResponse = await send("/ai/study-plan", {
+      method: "POST",
+      token,
+      body: { goal: "Rev", date: "2026-11-22", startTime: "16:00", availableMinutes: 30 },
+    });
+    assert.equal(invalidPlanResponse.status, 400);
+
+    const passwordResponse = await send("/auth/password", {
+      method: "PUT",
+      token,
+      body: { currentPassword: "student-password-123", newPassword: "new-student-password-456" },
+    });
+    assert.equal(passwordResponse.status, 200);
+    const changedPasswordLogin = await send("/auth/login", {
+      method: "POST",
+      body: { email, password: "new-student-password-456" },
+    });
+    assert.equal(changedPasswordLogin.status, 200);
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());

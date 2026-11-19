@@ -66,7 +66,7 @@ export default function CameraScreen({ navigation }) {
           <Text style={styles.icon}>▣</Text>
           <Text style={styles.title}>Capture handwritten notes</Text>
           <Text style={styles.body}>
-            CampusMate uses your camera only when you choose to take a study
+            UniFlow uses your camera only when you choose to take a study
             photo. The image is saved in this app and is not uploaded.
           </Text>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

@@ -22,12 +22,12 @@ function errorHandler(error, req, res, _next) {
     return res.status(error.status).json({ message: error.message });
   }
 
-  console.error("UniFlow API request failed:", {
+  console.error("Learnova API request failed:", {
     method: req.method,
     path: req.path,
     error: error.message,
   });
-  return res.status(500).json({ message: "UniFlow could not complete this request." });
+  return res.status(500).json({ message: "Learnova could not complete this request." });
 }
 
 module.exports = { errorHandler, notFound };

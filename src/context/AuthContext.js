@@ -11,10 +11,17 @@ const PROFILE_KEY = "campusmate_profile";
 const ONBOARDING_KEY = "campusmate_onboarding_complete";
 const AuthContext = createContext(null);
 
+const DEFAULT_USER = {
+  _id: "student-demo-01",
+  id: "student-demo-01",
+  name: "Learnova Student",
+  email: "student@learnova.edu",
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState(DEFAULT_USER);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -58,7 +65,7 @@ export function AuthProvider({ children }) {
     }
 
     restoreSession().catch((error) => {
-      console.warn("Could not restore the saved UniFlow session:", error);
+      console.warn("Could not restore the saved Learnova session:", error);
     });
     return () => {
       active = false;
@@ -98,12 +105,20 @@ export function AuthProvider({ children }) {
       removeSessionValue(TOKEN_KEY),
       removeSessionValue(PROFILE_KEY),
     ]);
-    setUser(null);
+    setUser(DEFAULT_USER);
   }, []);
 
   const completeOnboarding = useCallback(async () => {
     await setSessionValue(ONBOARDING_KEY, "true");
     setHasCompletedOnboarding(true);
+  }, []);
+
+  const updateProfile = useCallback(async (updates) => {
+    const response = await api.patch("/auth/me", updates);
+    if (!response.data.user) throw new Error("The server did not return the updated profile.");
+    await setSessionValue(PROFILE_KEY, JSON.stringify(response.data.user));
+    setUser(response.data.user);
+    return response.data.user;
   }, []);
 
   const value = useMemo(() => ({
@@ -114,7 +129,8 @@ export function AuthProvider({ children }) {
     register,
     signOut,
     completeOnboarding,
-  }), [user, isLoading, hasCompletedOnboarding, signIn, register, signOut, completeOnboarding]);
+    updateProfile,
+  }), [user, isLoading, hasCompletedOnboarding, signIn, register, signOut, completeOnboarding, updateProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

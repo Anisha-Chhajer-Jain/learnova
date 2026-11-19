@@ -52,8 +52,8 @@ export default function NetworkScreen() {
     ? isOnline ? "Internet connection available" : "No internet connection"
     : "Checking connection...";
   const apiText = {
-    available: "CampusMate server is reachable",
-    unavailable: "CampusMate server is not responding",
+    available: "UniFlow server is reachable",
+    unavailable: "UniFlow server is not responding",
     offline: "Offline — API requests are paused",
     unknown: "Server status has not been checked",
   }[apiStatus];
@@ -62,7 +62,7 @@ export default function NetworkScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <Text style={styles.title}>Connection status</Text>
-        <Text style={styles.description}>CampusMate checks connectivity before making a server request and keeps saved lists available offline.</Text>
+        <Text style={styles.description}>UniFlow checks connectivity before making a server request and keeps saved lists available offline.</Text>
         <View style={styles.card}>
           <View style={[styles.statusDot, isOnline ? styles.online : styles.offline]} />
           <View style={styles.copy}>
@@ -74,7 +74,7 @@ export default function NetworkScreen() {
         <View style={styles.card}>
           <View style={[styles.statusDot, apiStatus === "available" ? styles.online : styles.offline]} />
           <View style={styles.copy}>
-            <Text style={styles.statusTitle}>{checking ? "Checking CampusMate server..." : apiText}</Text>
+            <Text style={styles.statusTitle}>{checking ? "Checking UniFlow server..." : apiText}</Text>
             <Text style={styles.detail}>API requests need both internet and the configured backend.</Text>
           </View>
         </View>

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
   SafeAreaView,
@@ -13,6 +12,7 @@ import useRemoteList from "../hooks/useRemoteList";
 import { getApiErrorMessage } from "../services/api";
 import { formatDateLabel, getDateValue, getTodayValue } from "../utils/dates";
 import ActionButton from "../components/ActionButton";
+import AppDialog from "../components/AppDialog";
 import { EmptyState, ErrorPanel, LoadingState } from "../components/FeedbackPanel";
 import RecordFormModal from "../components/RecordFormModal";
 import ScreenHeader from "../components/ScreenHeader";
@@ -48,6 +48,7 @@ export default function TasksScreen() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [dialog, setDialog] = useState(null);
 
   const today = getTodayValue();
   const visibleTasks = useMemo(() => tasks
@@ -93,20 +94,19 @@ export default function TasksScreen() {
   }
 
   function confirmDelete(task) {
-    Alert.alert("Delete assignment?", `“${task.title}” will be removed.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await remove(task._id);
-          } catch (requestError) {
-            Alert.alert("Could not delete assignment", getApiErrorMessage(requestError));
-          }
-        },
+    setDialog({
+      title: "Delete assignment?",
+      message: `“${task.title}” will be removed.`,
+      confirmLabel: "Delete",
+      onConfirm: async () => {
+        setDialog(null);
+        try {
+          await remove(task._id);
+        } catch (requestError) {
+          setDialog({ title: "Could not delete assignment", message: getApiErrorMessage(requestError) });
+        }
       },
-    ]);
+    });
   }
 
   async function toggleTask(task) {
@@ -115,7 +115,7 @@ export default function TasksScreen() {
       const nextStatus = task.status === "completed" ? "pending" : "completed";
       await update(task._id, { status: nextStatus });
     } catch (requestError) {
-      Alert.alert("Could not update assignment", getApiErrorMessage(requestError));
+      setDialog({ title: "Could not update assignment", message: getApiErrorMessage(requestError) });
     } finally {
       setUpdatingId(null);
     }
@@ -205,6 +205,14 @@ export default function TasksScreen() {
           error={formError}
         />
       ) : null}
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={dialog?.onConfirm}
+      />
     </SafeAreaView>
   );
 }
@@ -275,7 +283,7 @@ const styles = StyleSheet.create({
   activeChip: { backgroundColor: "#eeedff", borderColor: colors.primary },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
   activeChipText: { color: colors.primaryDark },
-  list: { paddingBottom: 28, gap: 11 },
+  list: { paddingBottom: 96, gap: 11 },
   card: { borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 15 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
   check: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.5, borderColor: "#cfd1e1", alignItems: "center", justifyContent: "center", marginTop: 1 },

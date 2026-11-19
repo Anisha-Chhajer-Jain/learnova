@@ -155,6 +155,18 @@ export async function cancelSessionReminder(sessionId) {
   }
 }
 
+export async function remapSessionReminder(previousId, nextId) {
+  if (Platform.OS === "web") return;
+  const reminders = await getSessionReminders();
+  const reminder = reminders.find((item) => item.sessionId === previousId);
+  if (!reminder) return;
+  await AsyncStorage.setItem(SESSION_REMINDERS_KEY, JSON.stringify(
+    reminders.map((item) => item.sessionId === previousId
+      ? { ...item, sessionId: nextId }
+      : item),
+  ));
+}
+
 async function getSessionReminders() {
   const saved = await AsyncStorage.getItem(SESSION_REMINDERS_KEY);
   if (!saved) return [];

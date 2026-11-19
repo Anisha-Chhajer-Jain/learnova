@@ -146,6 +146,7 @@ export default function RecordFormModal({
                     maxLength={field.maxLength}
                     multiline={field.multiline}
                     keyboardType={field.keyboardType}
+                    secureTextEntry={field.secureTextEntry}
                     style={[styles.input, field.multiline && styles.multiline]}
                   />
                 )}

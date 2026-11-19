@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -58,7 +59,14 @@ export default function AuthScreen({ mode, navigation }) {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.brand}>UniFlow</Text>
+        <View style={styles.brandRow}>
+          <Image
+            source={require("../assets/logo.png")}
+            style={styles.brandLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.brand}>Learnova</Text>
+        </View>
         <Text style={styles.title}>{isRegister ? "Create your account" : "Welcome back"}</Text>
         <Text style={styles.subtitle}>
           {isRegister
@@ -139,7 +147,9 @@ function Field({ label, ...inputProps }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  brand: { color: colors.primary, fontSize: 14, fontWeight: "800", letterSpacing: 1 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  brandLogo: { width: 34, height: 34, borderRadius: 8 },
+  brand: { color: colors.primary, fontSize: 20, fontWeight: "800", letterSpacing: 0.5 },
   title: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 26 },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 8 },
   form: { gap: 18, marginTop: 32 },

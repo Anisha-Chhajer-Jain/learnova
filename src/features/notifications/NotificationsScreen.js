@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
   SafeAreaView,
@@ -9,6 +8,7 @@ import {
   View,
 } from "react-native";
 import RecordFormModal from "../../components/RecordFormModal";
+import AppDialog from "../../components/AppDialog";
 import colors from "../../theme/colors";
 import { formatDateLabel, getTodayValue } from "../../utils/dates";
 import {
@@ -32,6 +32,7 @@ export default function NotificationsScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [dialog, setDialog] = useState(null);
 
   const reload = useCallback(async () => {
     try {
@@ -78,39 +79,37 @@ export default function NotificationsScreen() {
   }
 
   function removeReminder(reminder) {
-    Alert.alert("Cancel this reminder?", reminder.title, [
-      { text: "Keep it", style: "cancel" },
-      {
-        text: "Cancel reminder",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await cancelStudyReminder(reminder.identifier);
-            await reload();
-          } catch (cancelError) {
-            setError(cancelError.message || "Could not cancel this reminder.");
-          }
-        },
+    setDialog({
+      title: "Cancel this reminder?",
+      message: reminder.title,
+      confirmLabel: "Cancel reminder",
+      onConfirm: async () => {
+        setDialog(null);
+        try {
+          await cancelStudyReminder(reminder.identifier);
+          await reload();
+        } catch (cancelError) {
+          setError(cancelError.message || "Could not cancel this reminder.");
+        }
       },
-    ]);
+    });
   }
 
   function removeAll() {
-    Alert.alert("Cancel all reminders?", "Every scheduled CampusMate study reminder will be removed.", [
-      { text: "Keep reminders", style: "cancel" },
-      {
-        text: "Cancel all",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await cancelAllStudyReminders();
-            await reload();
-          } catch (cancelError) {
-            setError(cancelError.message || "Could not cancel reminders.");
-          }
-        },
+    setDialog({
+      title: "Cancel all reminders?",
+      message: "Every scheduled UniFlow study reminder will be removed.",
+      confirmLabel: "Cancel all",
+      onConfirm: async () => {
+        setDialog(null);
+        try {
+          await cancelAllStudyReminders();
+          await reload();
+        } catch (cancelError) {
+          setError(cancelError.message || "Could not cancel reminders.");
+        }
       },
-    ]);
+    });
   }
 
   return (
@@ -173,6 +172,14 @@ export default function NotificationsScreen() {
           error={error}
         />
       ) : null}
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={dialog?.onConfirm}
+      />
     </SafeAreaView>
   );
 }

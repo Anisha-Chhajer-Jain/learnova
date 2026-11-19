@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "UniFlow",
-    "slug": "uniflow",
+    "name": "Learnova",
+    "slug": "learnova",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "uniflow",
+    "scheme": "learnova",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./src/assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#f7f7ff"
+      "backgroundColor": "#f8f7f3"
     },
     "plugins": [
       "expo-secure-store",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f7f7ff",
+          "backgroundColor": "#f8f7f3",
           "image": "./src/assets/splash-icon.png",
           "imageWidth": 180
         }
@@ -27,13 +27,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "UniFlow uses your photo library when you choose an image to attach to your notes."
+          "photosPermission": "Learnova uses your photo library when you choose an image to attach to your notes."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow UniFlow to use your camera to capture study notes.",
+          "cameraPermission": "Allow Learnova to use your camera to capture study notes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -41,13 +41,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow UniFlow to find nearby study resources while you use the app."
+          "locationWhenInUsePermission": "Allow Learnova to find nearby study resources while you use the app."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Allow UniFlow to help you choose a classmate to share study material with."
+          "contactsPermission": "Allow Learnova to help you choose a classmate to share study material with."
         }
       ],
       [
@@ -58,13 +58,13 @@
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.learnova.uniflow",
+      "bundleIdentifier": "com.learnova.app",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.learnova.uniflow",
+      "package": "com.learnova.app",
       "adaptiveIcon": {
-        "backgroundColor": "#f7f7ff",
+        "backgroundColor": "#f8f7f3",
         "foregroundImage": "./src/assets/android-icon-foreground.png",
         "backgroundImage": "./src/assets/android-icon-background.png",
         "monochromeImage": "./src/assets/android-icon-monochrome.png"

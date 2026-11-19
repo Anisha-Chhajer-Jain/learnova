@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Alert,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   View,
 } from "react-native";
 import * as Sharing from "expo-sharing";
+import AppDialog from "../../components/AppDialog";
 import { useMedia } from "../../context/MediaContext";
 import { shareText } from "./shareText";
 import colors from "../../theme/colors";
@@ -19,6 +19,7 @@ export default function ShareScreen() {
   const [text, setText] = useState("");
   const [busyFile, setBusyFile] = useState("");
   const [error, setError] = useState("");
+  const [dialog, setDialog] = useState(null);
 
   async function shareMessage() {
     setError("");
@@ -40,7 +41,10 @@ export default function ShareScreen() {
       }
       await Sharing.shareAsync(file.uri, { mimeType: file.mimeType });
     } catch (shareError) {
-      Alert.alert("Could not share file", shareError.message || "Try opening the file on this device.");
+      setDialog({
+        title: "Could not share file",
+        message: shareError.message || "Try opening the file on this device.",
+      });
     } finally {
       setBusyFile("");
     }
@@ -82,6 +86,12 @@ export default function ShareScreen() {
           </View>
         )}
       </ScrollView>
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        onCancel={() => setDialog(null)}
+      />
     </SafeAreaView>
   );
 }

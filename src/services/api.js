@@ -22,7 +22,7 @@ api.interceptors.request.use(async (config) => {
 export function getApiErrorMessage(error, fallback = "Something went wrong. Please try again.") {
   if (error.response?.data?.message) return error.response.data.message;
   if (error.code === "ECONNABORTED") return "The request timed out. Check your connection and retry.";
-  if (!error.response) return "Cannot reach UniFlow. Check the API address and your connection.";
+  if (!error.response) return "Cannot reach Learnova. Check the API address and your connection.";
   return fallback;
 }
 

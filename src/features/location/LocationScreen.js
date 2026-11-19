@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { EmptyState } from "../../components/FeedbackPanel";
+import AppDialog from "../../components/AppDialog";
 import colors from "../../theme/colors";
 
 export default function LocationScreen() {
@@ -20,6 +20,7 @@ export default function LocationScreen() {
   const [loadingLocation, setLoadingLocation] = useState(false);
   const [searchingLibraries, setSearchingLibraries] = useState(false);
   const [error, setError] = useState("");
+  const [dialog, setDialog] = useState(null);
 
   async function getCurrentLocation() {
     setLoadingLocation(true);
@@ -65,14 +66,15 @@ export default function LocationScreen() {
       setError("Get your current location before searching nearby.");
       return;
     }
-    Alert.alert(
-      "Search nearby libraries?",
-      "Your approximate coordinates will be sent to OpenStreetMap's public map service to find nearby libraries.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Search", onPress: () => findLibraries(location) },
-      ],
-    );
+    setDialog({
+      title: "Search nearby libraries?",
+      message: "Your approximate coordinates will be sent to OpenStreetMap's public map service to find nearby libraries.",
+      confirmLabel: "Search",
+      onConfirm: () => {
+        setDialog(null);
+        findLibraries(location);
+      },
+    });
   }
 
   async function findLibraries(coords) {
@@ -113,7 +115,7 @@ export default function LocationScreen() {
         <Text style={styles.eyebrow}>ONLY WHEN YOU ASK</Text>
         <Text style={styles.title}>Nearby resources</Text>
         <Text style={styles.description}>
-          CampusMate checks your location only after you tap the button. Your
+          UniFlow checks your location only after you tap the button. Your
           coordinates stay on this device unless you separately choose to
           search the public OpenStreetMap data service.
         </Text>
@@ -152,6 +154,14 @@ export default function LocationScreen() {
           <EmptyState title="No libraries found yet" description="Try again from another location or later." />
         ) : null}
       </ScrollView>
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={dialog?.onConfirm}
+      />
     </SafeAreaView>
   );
 }

@@ -22,6 +22,11 @@ const userSchema = new mongoose.Schema({
     required: true,
     select: false,
   },
+  preferences: {
+    dailyStudyGoalMinutes: { type: Number, min: 15, max: 720, default: 120 },
+    weekStartsOn: { type: String, enum: ["Monday", "Sunday"], default: "Monday" },
+    defaultReminderMinutes: { type: Number, enum: [5, 10, 15, 30], default: null },
+  },
 }, { timestamps: true });
 
 userSchema.methods.checkPassword = function checkPassword(password) {

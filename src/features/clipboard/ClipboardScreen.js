@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import AppDialog from "../../components/AppDialog";
 import colors from "../../theme/colors";
 import { copyText, readClipboard } from "./clipboard";
 
@@ -7,10 +8,11 @@ export default function ClipboardScreen() {
   const [text, setText] = useState("");
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   async function copy() {
     if (!text.trim()) {
-      Alert.alert("Nothing to copy", "Type or paste study text into the box first.");
+      setDialog({ title: "Nothing to copy", message: "Type or paste study text into the box first." });
       return;
     }
     setLoading(true);
@@ -19,7 +21,7 @@ export default function ClipboardScreen() {
       setFeedback("Copied to your device clipboard.");
     } catch (error) {
       setFeedback("");
-      Alert.alert("Could not copy text", error.message);
+      setDialog({ title: "Could not copy text", message: error.message });
     } finally {
       setLoading(false);
     }
@@ -33,7 +35,7 @@ export default function ClipboardScreen() {
       setFeedback(clipboardText ? "Pasted from your device clipboard." : "Your clipboard is empty.");
     } catch (error) {
       setFeedback("");
-      Alert.alert("Could not read clipboard", error.message);
+      setDialog({ title: "Could not read clipboard", message: error.message });
     } finally {
       setLoading(false);
     }
@@ -63,6 +65,12 @@ export default function ClipboardScreen() {
         </View>
         {feedback ? <Text accessibilityRole="status" style={styles.feedback}>{feedback}</Text> : null}
       </View>
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        onCancel={() => setDialog(null)}
+      />
     </SafeAreaView>
   );
 }

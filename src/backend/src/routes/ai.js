@@ -3,6 +3,7 @@ const { rateLimit } = require("express-rate-limit");
 const requireAuth = require("../middleware/auth");
 const { generateText } = require("../services/gemini");
 const { parseQuizResponse } = require("../services/quiz");
+const { parseStudyPlanResponse, validateStudyPlanInput } = require("../services/studyPlan");
 
 const router = express.Router();
 const aiLimit = rateLimit({
@@ -69,6 +70,32 @@ router.post("/quiz", async (req, res) => {
   });
   const quiz = parseQuizResponse(answer, questionCount);
   return res.json({ quiz });
+});
+
+router.post("/study-plan", async (req, res) => {
+  const inputError = validateStudyPlanInput(req.body);
+  if (inputError) return res.status(400).json({ message: inputError });
+
+  const { goal, availableMinutes, breakMinutes = 10, date, startTime } = req.body;
+  const prompt = [
+    "Build a practical study plan for a college student using only the stated goal.",
+    "Return valid JSON only, in this shape: {\"sessions\":[{\"title\":\"...\",\"subject\":\"...\",\"description\":\"...\",\"durationMinutes\":45}]}",
+    "Create 1 to 8 focused sessions. Use whole-minute durations from 20 to 120. Keep the total session minutes within the available study time. Leave the requested break between sessions.",
+    `Study goal:\n${goal.trim()}`,
+    `Study date: ${date}`,
+    `Start time: ${startTime}`,
+    `Available study minutes: ${availableMinutes}`,
+    `Break between sessions: ${breakMinutes} minutes`,
+  ].join("\n\n");
+  const answer = await generateText(prompt, {
+    responseMimeType: "application/json",
+    temperature: 0.2,
+  });
+  const studyPlan = parseStudyPlanResponse(answer, {
+    ...req.body,
+    breakMinutes: req.body.breakMinutes ?? 10,
+  });
+  return res.json({ studyPlan });
 });
 
 module.exports = router;

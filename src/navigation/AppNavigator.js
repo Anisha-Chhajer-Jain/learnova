@@ -4,7 +4,6 @@ import { NavigationContainer, useNavigationContainerRef } from "@react-navigatio
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import * as Notifications from "expo-notifications";
 import { useAuth } from "../context/AuthContext";
-import AuthStack from "./AuthStack";
 import MainTabs from "./MainTabs";
 import CameraScreen from "../features/camera/CameraScreen";
 import LocationScreen from "../features/location/LocationScreen";
@@ -80,30 +79,19 @@ export default function AppNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        {user ? (
-          <>
-            <Stack.Screen
-              name="MainTabs"
-              component={MainTabs}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen name="Camera" component={CameraScreen} options={{ title: "Capture a note" }} />
-            <Stack.Screen name="Location" component={LocationScreen} options={{ title: "Nearby resources" }} />
-            <Stack.Screen name="Contacts" component={ContactsScreen} options={{ title: "Share with a classmate" }} />
-            <Stack.Screen name="Clipboard" component={ClipboardScreen} options={{ title: "Clipboard" }} />
-            <Stack.Screen name="Share" component={ShareScreen} options={{ title: "Share study material" }} />
-            <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Reminders" }} />
-            <Stack.Screen name="Network" component={NetworkScreen} options={{ title: "Connection" }} />
-            <Stack.Screen name="FileSystem" component={FileSystemScreen} options={{ title: "Study documents" }} />
-          </>
-        ) : (
-          <Stack.Screen
-            name="Authentication"
-            component={AuthStack}
-            options={{ headerShown: false }}
-            initialParams={{ showWelcome: !hasCompletedOnboarding }}
-          />
-        )}
+        <Stack.Screen
+          name="MainTabs"
+          component={MainTabs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="Camera" component={CameraScreen} options={{ title: "Capture a note" }} />
+        <Stack.Screen name="Location" component={LocationScreen} options={{ title: "Nearby resources" }} />
+        <Stack.Screen name="Contacts" component={ContactsScreen} options={{ title: "Share with a classmate" }} />
+        <Stack.Screen name="Clipboard" component={ClipboardScreen} options={{ title: "Clipboard" }} />
+        <Stack.Screen name="Share" component={ShareScreen} options={{ title: "Share study material" }} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Reminders" }} />
+        <Stack.Screen name="Network" component={NetworkScreen} options={{ title: "Connection" }} />
+        <Stack.Screen name="FileSystem" component={FileSystemScreen} options={{ title: "Study documents" }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

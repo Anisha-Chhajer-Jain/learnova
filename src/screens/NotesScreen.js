@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
   SafeAreaView,
@@ -19,6 +18,7 @@ import { copyText } from "../features/clipboard/clipboard";
 import { shareText } from "../features/sharing/shareText";
 import { formatDateLabel } from "../utils/dates";
 import ActionButton from "../components/ActionButton";
+import AppDialog from "../components/AppDialog";
 import { EmptyState, ErrorPanel, LoadingState } from "../components/FeedbackPanel";
 import RecordFormModal from "../components/RecordFormModal";
 import ScreenHeader from "../components/ScreenHeader";
@@ -42,6 +42,7 @@ export default function NotesScreen() {
   const [editingId, setEditingId] = useState(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -174,32 +175,35 @@ export default function NotesScreen() {
   }
 
   function confirmDelete(note) {
-    Alert.alert("Delete note?", `“${note.title}” will be removed.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await remove(note._id);
-            const nextLocations = { ...attachmentLocations };
-            delete nextLocations[note._id];
-            await AsyncStorage.setItem(attachmentStorageKey, JSON.stringify(nextLocations));
-            setAttachmentLocations(nextLocations);
-          } catch (requestError) {
-            Alert.alert("Could not delete note", getApiErrorMessage(requestError));
-          }
-        },
+    setDialog({
+      title: "Delete note?",
+      message: `“${note.title}” will be removed.`,
+      confirmLabel: "Delete",
+      onConfirm: async () => {
+        setDialog(null);
+        try {
+          await remove(note._id);
+          const nextLocations = { ...attachmentLocations };
+          delete nextLocations[note._id];
+          await AsyncStorage.setItem(attachmentStorageKey, JSON.stringify(nextLocations));
+          setAttachmentLocations(nextLocations);
+        } catch (requestError) {
+          showMessage("Could not delete note", getApiErrorMessage(requestError));
+        }
       },
-    ]);
+    });
+  }
+
+  function showMessage(title, message) {
+    setDialog({ title, message });
   }
 
   async function handleCopy(note) {
     try {
       await copyText(`${note.title}\n${note.content}`);
-      Alert.alert("Copied", "Your note is ready to paste.");
+      showMessage("Copied", "Your note is ready to paste.");
     } catch (copyError) {
-      Alert.alert("Could not copy note", copyError.message);
+      showMessage("Could not copy note", copyError.message);
     }
   }
 
@@ -207,14 +211,14 @@ export default function NotesScreen() {
     try {
       await shareText(`${note.title}${note.subject ? ` · ${note.subject}` : ""}\n\n${note.content}`);
     } catch (shareError) {
-      Alert.alert("Could not share note", shareError.message);
+      showMessage("Could not share note", shareError.message);
     }
   }
 
   async function handleOpenAttachment(note, attachment) {
     const uri = attachmentLocations[note._id]?.[attachment.id];
     if (!uri) {
-      Alert.alert("File is not on this device", "This attachment was added on another device or is no longer available locally.");
+      showMessage("File is not on this device", "This attachment was added on another device or is no longer available locally.");
       return;
     }
     try {
@@ -223,7 +227,7 @@ export default function NotesScreen() {
       }
       await Sharing.shareAsync(uri, { mimeType: attachment.mimeType });
     } catch (openError) {
-      Alert.alert("Could not open attachment", openError.message || "Try opening the file from Study Documents.");
+      showMessage("Could not open attachment", openError.message || "Try opening the file from Study Documents.");
     }
   }
 
@@ -302,6 +306,14 @@ export default function NotesScreen() {
           error={formError}
         />
       ) : null}
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={dialog?.onConfirm}
+      />
     </SafeAreaView>
   );
 }

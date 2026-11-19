@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Linking,
   Pressable,
@@ -12,6 +11,7 @@ import {
   View,
 } from "react-native";
 import * as Contacts from "expo-contacts";
+import AppDialog from "../../components/AppDialog";
 import colors from "../../theme/colors";
 
 export default function ContactsScreen() {
@@ -21,6 +21,7 @@ export default function ContactsScreen() {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
+  const [dialog, setDialog] = useState(null);
 
   const filteredContacts = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
@@ -61,23 +62,23 @@ export default function ContactsScreen() {
   async function shareWithContact(contact) {
     const phone = contact.phoneNumbers?.[0]?.number;
     if (!phone) {
-      Alert.alert("No phone number", "This classmate does not have a phone number saved.");
+      setDialog({ title: "No phone number", message: "This classmate does not have a phone number saved." });
       return;
     }
     if (!message.trim()) {
-      Alert.alert("Add a study message", "Write the study information you want to share first.");
+      setDialog({ title: "Add a study message", message: "Write the study information you want to share first." });
       return;
     }
     const smsUrl = `sms:${phone}?body=${encodeURIComponent(message.trim())}`;
     try {
       const canOpen = await Linking.canOpenURL(smsUrl);
       if (!canOpen) {
-        Alert.alert("Messaging unavailable", "This device cannot open a text message.");
+        setDialog({ title: "Messaging unavailable", message: "This device cannot open a text message." });
         return;
       }
       await Linking.openURL(smsUrl);
     } catch (shareError) {
-      Alert.alert("Could not open messaging", shareError.message);
+      setDialog({ title: "Could not open messaging", message: shareError.message });
     }
   }
 
@@ -86,7 +87,7 @@ export default function ContactsScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>Study with classmates</Text>
         <Text style={styles.description}>
-          Contacts are read only when you tap below. CampusMate never edits or
+          Contacts are read only when you tap below. UniFlow never edits or
           deletes your address book.
         </Text>
         <TextInput
@@ -135,6 +136,12 @@ export default function ContactsScreen() {
           </>
         ) : null}
       </View>
+      <AppDialog
+        visible={Boolean(dialog)}
+        title={dialog?.title}
+        message={dialog?.message}
+        onCancel={() => setDialog(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -1,6 +1,6 @@
-# UniFlow
+# Learnova
 
-UniFlow is a study planner app for keeping assignments, study sessions, and class notes together. It is built with Expo and React Native. A small Express and MongoDB server saves a student's account and study data.
+Learnova is a study planner app for keeping assignments, study sessions, and class notes together. It is built with Expo and React Native. A small Express and MongoDB server saves a student's account and study data.
 
 ## What you can do
 
@@ -8,6 +8,9 @@ UniFlow is a study planner app for keeping assignments, study sessions, and clas
 - Plan study sessions in day, week, month, or all-session views; overlapping times are flagged before saving.
 - Mark sessions complete, track focused minutes with a timer that can resume after the app is backgrounded, and review today's and this week's study time.
 - Set session reminders on Android and iOS. Browser notifications are not supported.
+- Generate a study schedule from a goal and add the suggested sessions to the planner.
+- Save profile preferences for a daily study goal, week start, and default session reminder.
+- View cached tasks, notes, and study sessions offline; supported creates, edits, and deletes are queued on the device and retried when connectivity returns.
 - Write, search, copy, and share class notes.
 - Take a photo of handwritten notes or save a study document on your phone.
 - Set local study reminders and check your internet connection.
@@ -54,7 +57,9 @@ npm run web -- --port 8082
 
 Open `http://localhost:8082` in your browser. The browser app connects to the API at `http://localhost:5000/api` by default. Android emulators use `http://10.0.2.2:5000/api`; that address is in `src/.env.example`. For a real phone, copy `src/.env.example` to `.env` in the project root and set `EXPO_PUBLIC_API_URL` to the computer's local network address. Make sure both devices are on the same Wi-Fi.
 
-To use the Android app instead, run `npx expo start --port 8082` and open it in an emulator or scan its QR code. Some phone features need a real device or a development build.
+Use `npm run android` to open the Android app in an emulator, or `npm start` to open the Expo developer menu and choose a platform. Some phone features need a real device or a development build.
+
+Run Expo through these npm scripts or with `npx expo`; `npm expo` is not valid npm syntax.
 
 On a web browser, sign-in data is stored in browser local storage so the demo can work there. On Android and iOS, the sign-in token is stored using the phone's secure storage. Do not use the browser version on a shared computer.
 
@@ -65,6 +70,8 @@ When the app opens, `src/App.js` sets up the shared app state and navigation. Th
 When a student signs in, `src/context/AuthContext.js` saves the session token securely. `src/services/api.js` adds that token to API requests. Assignment, planner, and note screens use `src/hooks/useRemoteList.js` to load and save their data. It also keeps a local copy of each list so it can still be shown if the server is temporarily unreachable. Small shared helpers, such as date formatting, live in `src/utils/`.
 
 The server lives under `src/backend/`. Routes check the signed-in user, models describe the MongoDB records, and `src/backend/src/services/gemini.js` sends AI requests to Gemini. The AI key stays on the server; it is not included in the mobile app.
+
+The native feature inventory, permission behavior, and reminder setup are documented in [`src/docs/00.device_features.md`](./src/docs/00.device_features.md), [`src/docs/01.permissions.md`](./src/docs/01.permissions.md), and [`src/docs/02.notifications.md`](./src/docs/02.notifications.md).
 
 ## Run the tests
 

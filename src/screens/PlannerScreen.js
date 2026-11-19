@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Modal,
   Platform,
   Pressable,
   SafeAreaView,
@@ -16,6 +15,7 @@ import { formatDateLabel, getDateValue, getTodayValue } from "../utils/dates";
 import { cancelSessionReminder, scheduleSessionReminder } from "../features/notifications/notificationService";
 import FocusTimer from "../features/planner/FocusTimer";
 import ActionButton from "../components/ActionButton";
+import AppDialog from "../components/AppDialog";
 import { EmptyState, ErrorPanel, LoadingState } from "../components/FeedbackPanel";
 import RecordFormModal from "../components/RecordFormModal";
 import ScreenHeader from "../components/ScreenHeader";
@@ -27,8 +27,9 @@ const PRIORITIES = ["Low", "Medium", "High"];
 const SESSION_TYPES = ["Revision", "Practice", "Reading", "Assignment", "Exam Preparation"];
 const REMINDER_OPTIONS = ["None", "5 minutes", "10 minutes", "15 minutes", "30 minutes"];
 
-function makeSessionForm(session) {
+function makeSessionForm(session, preferences = {}) {
   if (!session) {
+    const defaultReminder = preferences.defaultReminderMinutes;
     return {
       title: "",
       subject: "",
@@ -40,7 +41,7 @@ function makeSessionForm(session) {
       priority: "Medium",
       sessionType: "Revision",
       notes: "",
-      reminder: "None",
+      reminder: defaultReminder ? `${defaultReminder} minutes` : "None",
     };
   }
   return {
@@ -58,10 +59,11 @@ function makeSessionForm(session) {
   };
 }
 
-function getWeekRange(dateValue) {
+function getWeekRange(dateValue, weekStartsOn = "Monday") {
   const [year, month, day] = dateValue.split("-").map(Number);
   const start = new Date(year, month - 1, day);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const offset = weekStartsOn === "Sunday" ? start.getDay() : (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - offset);
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
   return [toDateValue(start), toDateValue(end)];
@@ -103,6 +105,7 @@ function durationLabel(minutes) {
 export default function PlannerScreen() {
   const { user } = useAuth();
   const userId = user?.id || user?._id;
+  const preferences = user?.preferences || {};
   const {
     items: sessions,
     loading,
@@ -110,6 +113,7 @@ export default function PlannerScreen() {
     reload,
     save,
     remove,
+    update,
   } = useRemoteList("/study-sessions", "studySessions", userId);
   const [view, setView] = useState("Week");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -122,7 +126,7 @@ export default function PlannerScreen() {
   const [dialog, setDialog] = useState(null);
 
   const today = getTodayValue();
-  const [weekStart, weekEnd] = getWeekRange(selectedDate);
+  const [weekStart, weekEnd] = getWeekRange(selectedDate, preferences.weekStartsOn);
   const visibleSessions = useMemo(() => sessions
     .filter((session) => {
       const date = getDateValue(session.date);
@@ -140,7 +144,7 @@ export default function PlannerScreen() {
     ), [sessions, view, selectedDate, weekStart, weekEnd, calendarMonth, statusFilter]);
 
   const todaysSessions = sessions.filter((session) => getDateValue(session.date) === today);
-  const weekRange = getWeekRange(today);
+  const weekRange = getWeekRange(today, preferences.weekStartsOn);
   const thisWeekSessions = sessions.filter((session) => {
     const date = getDateValue(session.date);
     return date >= weekRange[0] && date <= weekRange[1];
@@ -155,7 +159,7 @@ export default function PlannerScreen() {
   function openForm(session) {
     setFormError("");
     setEditingId(session?._id || null);
-    setSessionForm(makeSessionForm(session));
+    setSessionForm(makeSessionForm(session, preferences));
   }
 
   async function saveSession(values) {
@@ -221,8 +225,7 @@ export default function PlannerScreen() {
 
   async function completeSession(session) {
     try {
-      await api.patch(`/study-sessions/${session._id}/complete`);
-      await reload();
+      await update(session._id, { status: "completed" });
     } catch (requestError) {
       showDialog("Could not complete session", getApiErrorMessage(requestError));
     }
@@ -236,9 +239,14 @@ export default function PlannerScreen() {
       onConfirm: async () => {
         try {
           await remove(session._id);
-          await cancelSessionReminder(session._id);
         } catch (requestError) {
           showDialog("Could not delete session", getApiErrorMessage(requestError));
+          return;
+        }
+        try {
+          await cancelSessionReminder(session._id);
+        } catch (reminderError) {
+          showDialog("Session deleted, reminder cleanup failed", reminderError.message);
         }
       },
     });
@@ -290,6 +298,10 @@ export default function PlannerScreen() {
           <Stat label="Completed" value={completedCount} />
           <Stat label="Planned" value={plannedCount} />
         </View>
+        <Text style={styles.goalCaption}>
+          Daily study goal: {durationLabel(preferences.dailyStudyGoalMinutes || 120)}
+          {todayMinutes >= (preferences.dailyStudyGoalMinutes || 120) ? " · Goal reached" : ""}
+        </Text>
         <FocusTimer userId={userId} sessions={sessions} onSaveMinutes={saveFocusMinutes} />
 
         <View style={styles.filters}>
@@ -410,42 +422,14 @@ export default function PlannerScreen() {
           error={formError}
         />
       ) : null}
-      <Modal
+      <AppDialog
         visible={Boolean(dialog)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDialog(null)}
-      >
-        <View style={styles.dialogBackdrop}>
-          <Pressable
-            accessibilityLabel="Close message"
-            onPress={() => setDialog(null)}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.dialogCard}>
-            <Text style={styles.dialogTitle}>{dialog?.title}</Text>
-            <Text style={styles.dialogMessage}>{dialog?.message}</Text>
-            <View style={styles.dialogActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setDialog(null)}
-                style={styles.dialogCancel}
-              >
-                <Text style={styles.dialogCancelText}>{dialog?.confirmLabel ? "Cancel" : "Close"}</Text>
-              </Pressable>
-              {dialog?.confirmLabel ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={confirmDialogAction}
-                  style={styles.dialogConfirm}
-                >
-                  <Text style={styles.dialogConfirmText}>{dialog.confirmLabel}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title={dialog?.title}
+        message={dialog?.message}
+        confirmLabel={dialog?.confirmLabel}
+        onCancel={() => setDialog(null)}
+        onConfirm={confirmDialogAction}
+      />
     </SafeAreaView>
   );
 }
@@ -516,6 +500,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minHeight: 58, borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center", paddingVertical: 8 },
   statValue: { color: colors.primaryDark, fontSize: 13, fontWeight: "800" },
   statLabel: { color: colors.muted, fontSize: 9, marginTop: 3 },
+  goalCaption: { color: colors.muted, fontSize: 10, marginTop: -7, marginBottom: 12, marginLeft: 3 },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 12 },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 99, backgroundColor: colors.surface, paddingVertical: 7, paddingHorizontal: 12 },
   activeChip: { borderColor: colors.primary, backgroundColor: "#eeedff" },
@@ -557,13 +542,4 @@ const styles = StyleSheet.create({
   completeText: { color: colors.success, fontSize: 10, fontWeight: "700" },
   editText: { color: colors.primary, fontSize: 10, fontWeight: "700" },
   deleteText: { color: colors.danger, fontSize: 10, fontWeight: "600" },
-  dialogBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "rgba(25, 27, 55, 0.42)" },
-  dialogCard: { width: "100%", maxWidth: 380, borderRadius: 18, backgroundColor: colors.surface, padding: 20 },
-  dialogTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  dialogMessage: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 9 },
-  dialogActions: { flexDirection: "row", justifyContent: "flex-end", gap: 9, marginTop: 20 },
-  dialogCancel: { minHeight: 38, justifyContent: "center", borderRadius: 10, backgroundColor: "#f0eff7", paddingHorizontal: 15 },
-  dialogCancelText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-  dialogConfirm: { minHeight: 38, justifyContent: "center", borderRadius: 10, backgroundColor: colors.danger, paddingHorizontal: 15 },
-  dialogConfirmText: { color: "#fff", fontSize: 11, fontWeight: "700" },
 });
