@@ -10,9 +10,9 @@ import {
   View,
 } from "react-native";
 import * as Sharing from "expo-sharing";
-import { useMedia } from "../src/context/MediaContext";
+import { useMedia } from "../../context/MediaContext";
 import { shareText } from "./shareText";
-import colors from "../src/theme/colors";
+import colors from "../../theme/colors";
 
 export default function ShareScreen() {
   const { savedFiles } = useMedia();

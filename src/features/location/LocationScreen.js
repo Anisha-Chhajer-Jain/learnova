@@ -10,8 +10,8 @@ import {
   View,
 } from "react-native";
 import * as Location from "expo-location";
-import { EmptyState } from "../src/components/FeedbackPanel";
-import colors from "../src/theme/colors";
+import { EmptyState } from "../../components/FeedbackPanel";
+import colors from "../../theme/colors";
 
 export default function LocationScreen() {
   const [location, setLocation] = useState(null);

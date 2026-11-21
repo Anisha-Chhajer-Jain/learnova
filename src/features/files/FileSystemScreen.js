@@ -12,8 +12,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { useMedia } from "../src/context/MediaContext";
-import colors from "../src/theme/colors";
+import { useMedia } from "../../context/MediaContext";
+import colors from "../../theme/colors";
 
 const SAVED_FILES_KEY = "campusmate_saved_files";
 const MAX_FILE_SIZE = 20 * 1024 * 1024;

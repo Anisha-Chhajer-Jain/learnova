@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import * as Contacts from "expo-contacts";
-import colors from "../src/theme/colors";
+import colors from "../../theme/colors";
 
 export default function ContactsScreen() {
   const [contacts, setContacts] = useState([]);

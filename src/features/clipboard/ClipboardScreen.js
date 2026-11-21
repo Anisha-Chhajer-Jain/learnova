@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
-import colors from "../src/theme/colors";
+import colors from "../../theme/colors";
 import { copyText, readClipboard } from "./clipboard";
 
 export default function ClipboardScreen() {

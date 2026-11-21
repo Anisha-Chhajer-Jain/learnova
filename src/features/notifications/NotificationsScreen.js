@@ -8,9 +8,9 @@ import {
   Text,
   View,
 } from "react-native";
-import RecordFormModal from "../src/components/RecordFormModal";
-import colors from "../src/theme/colors";
-import { formatDateLabel, getTodayValue } from "../src/utils/dates";
+import RecordFormModal from "../../components/RecordFormModal";
+import colors from "../../theme/colors";
+import { formatDateLabel, getTodayValue } from "../../utils/dates";
 import {
   cancelAllStudyReminders,
   cancelStudyReminder,

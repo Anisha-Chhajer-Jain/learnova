@@ -25,15 +25,15 @@ Local photos and document contents stay on the phone. Notes sync only attachment
 
 ## Start the backend
 
-Open a terminal in `backend` and install the server packages:
+Open a terminal at the project root and install the server packages from `src/backend`:
 
 ```powershell
-cd backend
+Set-Location src/backend
 npm install
 Copy-Item .env.example .env
 ```
 
-Edit `backend/.env` and set `MONGODB_URI` and a private, random `JWT_SECRET` with at least 32 characters. Add `GEMINI_API_KEY` to enable the AI routes. Keep `.env` private; it is ignored by Git.
+Edit `src/backend/.env` and set `MONGODB_URI` and a private, random `JWT_SECRET` with at least 32 characters. Add `GEMINI_API_KEY` to enable the AI routes. Keep `.env` private; it is ignored by Git.
 
 Run the API:
 
@@ -51,10 +51,10 @@ From the project root, install the Expo packages:
 npm install
 ```
 
-The root `.env.example` points Android emulators at `http://10.0.2.2:5000/api`. Copy it to `.env` if you want to configure a different API address:
+The `src/.env.example` template points Android emulators at `http://10.0.2.2:5000/api`. Copy it to a root `.env` file if you want to configure a different API address:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item src/.env.example .env
 ```
 
 For a physical phone, set `EXPO_PUBLIC_API_URL` to the backend computer's reachable LAN address. Both devices must be on the same network. Use HTTPS for a deployed backend.
@@ -69,10 +69,10 @@ Use the Expo CLI to open the Android emulator or scan the QR code with Expo Go. 
 
 ## Tests and checks
 
-Run the backend validation and API tests:
+Run the backend validation and API tests from the project root:
 
 ```powershell
-cd backend
+Set-Location src/backend
 npm test
 ```
 
@@ -83,10 +83,10 @@ $env:CAMPUSMATE_TEST_MONGODB_URI = "mongodb://127.0.0.1:27017/campusmate_test_lo
 npm test
 ```
 
-Check Expo package compatibility and produce an Android JavaScript bundle:
+Return to the project root to check Expo package compatibility and produce an Android JavaScript bundle:
 
 ```powershell
-cd ..
+Set-Location ..\..
 npx expo install --check
 npx expo export --platform android
 ```
@@ -103,8 +103,13 @@ The `preview` profile in `eas.json` requests an installable APK. EAS needs Andro
 
 ## Project layout
 
-- `src/` — app screens, navigation, shared UI, authentication, and API client.
-- `1.Camera/` to `10.SplashScreen/` — native-device feature folders.
-- `backend/src/models/` — MongoDB data models.
-- `backend/src/routes/` — authentication, student data, and AI endpoints.
-- `backend/test/` — API and validation tests.
+All application, backend, and test source code and app assets live under `src/`:
+
+- `src/App.js` — app providers, splash-screen lifecycle, and root navigation.
+- `src/screens/`, `src/navigation/`, `src/components/`, and `src/context/` — mobile app UI and shared logic.
+- `src/features/` — camera, location, contacts, clipboard, sharing, notifications, network, and file tools.
+- `src/backend/src/models/`, `src/backend/src/routes/`, and `src/backend/src/services/` — API and MongoDB implementation.
+- `src/backend/test/` — backend unit, API, and MongoDB integration tests.
+- `src/assets/` — icons, splash images, and favicon.
+
+The root `App.js` and `index.js` are small Expo bootstrap files. Expo and npm configuration files (`app.json`, `package.json`, `eas.json`) stay at the project root because the build tools expect them there.

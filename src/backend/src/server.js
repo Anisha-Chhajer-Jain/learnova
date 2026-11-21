@@ -4,7 +4,7 @@ const app = require("./app");
 
 function validateEnvironment() {
   if (!process.env.MONGODB_URI) {
-    throw new Error("MONGODB_URI is required. Copy backend/.env.example to backend/.env and configure MongoDB.");
+    throw new Error("MONGODB_URI is required. Copy src/backend/.env.example to src/backend/.env and configure MongoDB.");
   }
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error("JWT_SECRET must be set to a random value of at least 32 characters.");

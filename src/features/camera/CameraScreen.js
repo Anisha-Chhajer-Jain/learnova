@@ -11,8 +11,8 @@ import {
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as FileSystem from "expo-file-system/legacy";
-import { useMedia } from "../src/context/MediaContext";
-import colors from "../src/theme/colors";
+import { useMedia } from "../../context/MediaContext";
+import colors from "../../theme/colors";
 
 export default function CameraScreen({ navigation }) {
   const cameraRef = useRef(null);

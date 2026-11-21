@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import * as Network from "expo-network";
-import api from "../src/services/api";
-import colors from "../src/theme/colors";
+import api from "../../services/api";
+import colors from "../../theme/colors";
 
 export default function NetworkScreen() {
   const [network, setNetwork] = useState(null);
