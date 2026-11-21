@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import * as Notifications from "expo-notifications";
@@ -36,6 +36,7 @@ export default function AppNavigator() {
   }
 
   useEffect(() => {
+    if (Platform.OS === "web") return undefined;
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) openNotification(response);

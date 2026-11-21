@@ -1,11 +1,13 @@
-# CampusMate
+# UniFlow
 
-CampusMate is a study planner app for keeping assignments, study sessions, and class notes together. It is built with Expo and React Native. A small Express and MongoDB server saves a student's account and study data.
+UniFlow is a study planner app for keeping assignments, study sessions, and class notes together. It is built with Expo and React Native. A small Express and MongoDB server saves a student's account and study data.
 
 ## What you can do
 
 - Add assignments, set deadlines, and mark work as complete.
-- Plan study sessions and review today's schedule.
+- Plan study sessions in day, week, month, or all-session views; overlapping times are flagged before saving.
+- Mark sessions complete, track focused minutes with a timer that can resume after the app is backgrounded, and review today's and this week's study time.
+- Set session reminders on Android and iOS. Browser notifications are not supported.
 - Write, search, copy, and share class notes.
 - Take a photo of handwritten notes or save a study document on your phone.
 - Set local study reminders and check your internet connection.
@@ -17,9 +19,9 @@ Camera, location, and contacts are only used when you open the matching tool and
 
 You need Node.js 20 or newer, npm, and MongoDB. Android development works with Expo Go or an Android emulator.
 
-### 1. Set up the server
+### 1. Set up and start the server
 
-Open a terminal in the project folder:
+Open a terminal in the project folder and install the server packages:
 
 ```powershell
 Set-Location src/backend
@@ -33,13 +35,13 @@ Open `src/backend/.env` and set:
 - `JWT_SECRET` to a private, random string at least 32 characters long.
 - `GEMINI_API_KEY` if you want to use the AI tools.
 
-Start the server:
+Start the server. Keep this terminal open:
 
 ```powershell
 npm run dev
 ```
 
-Leave that terminal open. The API runs on port `5000`.
+The API runs on port `5000`. You can also start it from the project root with `npm run api`.
 
 ### 2. Start the app
 
@@ -47,12 +49,14 @@ Open a second terminal in the project folder:
 
 ```powershell
 npm install
-npx expo start
+npm run web -- --port 8082
 ```
 
-The default API address in `src/.env.example` works with an Android emulator. For a real phone, copy `src/.env.example` to `.env` in the project root and set `EXPO_PUBLIC_API_URL` to the computer's local network address. Make sure both devices are on the same Wi-Fi.
+Open `http://localhost:8082` in your browser. The browser app connects to the API at `http://localhost:5000/api` by default. Android emulators use `http://10.0.2.2:5000/api`; that address is in `src/.env.example`. For a real phone, copy `src/.env.example` to `.env` in the project root and set `EXPO_PUBLIC_API_URL` to the computer's local network address. Make sure both devices are on the same Wi-Fi.
 
-Use the Expo screen to open an emulator or scan its QR code. Some phone features need a real device or a development build; a simulator may not have a camera or contacts to test.
+To use the Android app instead, run `npx expo start --port 8082` and open it in an emulator or scan its QR code. Some phone features need a real device or a development build.
+
+On a web browser, sign-in data is stored in browser local storage so the demo can work there. On Android and iOS, the sign-in token is stored using the phone's secure storage. Do not use the browser version on a shared computer.
 
 ## How the pieces fit together
 

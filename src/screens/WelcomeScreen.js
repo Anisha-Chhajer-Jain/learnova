@@ -14,10 +14,10 @@ export default function WelcomeScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.art}>
-        <Text style={styles.mark}>C</Text>
+        <Text style={styles.mark}>U</Text>
       </View>
       <Text style={styles.kicker}>YOUR STUDENT COMPANION</Text>
-      <Text style={styles.title}>Plan Smarter.{"\n"}Learn Better.</Text>
+      <Text style={styles.title}>Plan Smarter.{"\n"}Study Better. Stay Ahead.</Text>
       <Text style={styles.body}>
         Bring your classes, study plans, assignments and notes together in one
         calm, focused space.

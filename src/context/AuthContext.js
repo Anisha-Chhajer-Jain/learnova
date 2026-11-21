@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import * as SecureStore from "expo-secure-store";
 import api from "../services/api";
+import {
+  getSessionValue,
+  removeSessionValue,
+  setSessionValue,
+} from "../services/sessionStorage";
 
 const TOKEN_KEY = "campusmate_token";
 const PROFILE_KEY = "campusmate_profile";
@@ -18,9 +22,9 @@ export function AuthProvider({ children }) {
     async function restoreSession() {
       try {
         const [token, savedProfile, onboardingComplete] = await Promise.all([
-          SecureStore.getItemAsync(TOKEN_KEY),
-          SecureStore.getItemAsync(PROFILE_KEY),
-          SecureStore.getItemAsync(ONBOARDING_KEY),
+          getSessionValue(TOKEN_KEY),
+          getSessionValue(PROFILE_KEY),
+          getSessionValue(ONBOARDING_KEY),
         ]);
         if (!active) return;
         setHasCompletedOnboarding(onboardingComplete === "true");
@@ -30,7 +34,7 @@ export function AuthProvider({ children }) {
           try {
             setUser(JSON.parse(savedProfile));
           } catch {
-            await SecureStore.deleteItemAsync(PROFILE_KEY);
+            await removeSessionValue(PROFILE_KEY);
           }
         }
 
@@ -38,12 +42,12 @@ export function AuthProvider({ children }) {
           const response = await api.get("/auth/me");
           if (!active) return;
           setUser(response.data.user);
-          await SecureStore.setItemAsync(PROFILE_KEY, JSON.stringify(response.data.user));
+          await setSessionValue(PROFILE_KEY, JSON.stringify(response.data.user));
         } catch (error) {
           if (error.response?.status === 401) {
             await Promise.all([
-              SecureStore.deleteItemAsync(TOKEN_KEY),
-              SecureStore.deleteItemAsync(PROFILE_KEY),
+              removeSessionValue(TOKEN_KEY),
+              removeSessionValue(PROFILE_KEY),
             ]);
             if (active) setUser(null);
           }
@@ -54,7 +58,7 @@ export function AuthProvider({ children }) {
     }
 
     restoreSession().catch((error) => {
-      console.warn("Could not restore the saved CampusMate session:", error);
+      console.warn("Could not restore the saved UniFlow session:", error);
     });
     return () => {
       active = false;
@@ -67,9 +71,9 @@ export function AuthProvider({ children }) {
       throw new Error("The server returned an incomplete sign-in response.");
     }
     await Promise.all([
-      SecureStore.setItemAsync(TOKEN_KEY, token),
-      SecureStore.setItemAsync(PROFILE_KEY, JSON.stringify(profile)),
-      SecureStore.setItemAsync(ONBOARDING_KEY, "true"),
+      setSessionValue(TOKEN_KEY, token),
+      setSessionValue(PROFILE_KEY, JSON.stringify(profile)),
+      setSessionValue(ONBOARDING_KEY, "true"),
     ]);
     setUser(profile);
     setHasCompletedOnboarding(true);
@@ -91,14 +95,14 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await Promise.all([
-      SecureStore.deleteItemAsync(TOKEN_KEY),
-      SecureStore.deleteItemAsync(PROFILE_KEY),
+      removeSessionValue(TOKEN_KEY),
+      removeSessionValue(PROFILE_KEY),
     ]);
     setUser(null);
   }, []);
 
   const completeOnboarding = useCallback(async () => {
-    await SecureStore.setItemAsync(ONBOARDING_KEY, "true");
+    await setSessionValue(ONBOARDING_KEY, "true");
     setHasCompletedOnboarding(true);
   }, []);
 

@@ -17,11 +17,11 @@ async function startServer() {
 
   const port = Number(process.env.PORT) || 5000;
   const server = app.listen(port, () => {
-    console.log(`CampusMate API listening on port ${port}.`);
+    console.log(`UniFlow API listening on port ${port}.`);
   });
 
   async function stop(signal) {
-    console.log(`${signal} received. Closing CampusMate API.`);
+    console.log(`${signal} received. Closing UniFlow API.`);
     server.close(async () => {
       await mongoose.disconnect();
       process.exit(0);
@@ -35,7 +35,7 @@ async function startServer() {
 
 if (require.main === module) {
   startServer().catch((error) => {
-    console.error("Could not start CampusMate API:", error.message);
+    console.error("Could not start UniFlow API:", error.message);
     process.exitCode = 1;
   });
 }

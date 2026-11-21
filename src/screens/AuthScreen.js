@@ -58,7 +58,7 @@ export default function AuthScreen({ mode, navigation }) {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.brand}>CampusMate</Text>
+        <Text style={styles.brand}>UniFlow</Text>
         <Text style={styles.title}>{isRegister ? "Create your account" : "Welcome back"}</Text>
         <Text style={styles.subtitle}>
           {isRegister
@@ -107,7 +107,7 @@ export default function AuthScreen({ mode, navigation }) {
         </View>
 
         <Text style={styles.footer}>
-          {isRegister ? "Already have an account?" : "New to CampusMate?"}{" "}
+          {isRegister ? "Already have an account?" : "New to UniFlow?"}{" "}
           <Text
             accessibilityRole="link"
             onPress={() => navigation.replace(isRegister ? "Login" : "Register")}

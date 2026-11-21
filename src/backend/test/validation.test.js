@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Task = require("../src/models/Task");
 const Note = require("../src/models/Note");
-const StudyPlan = require("../src/models/StudyPlan");
+const StudySession = require("../src/models/StudySession");
 const User = require("../src/models/User");
 const { cleanAttachmentList, isDateOnly, isEmail, isTime } = require("../src/utils/validation");
 const { parseQuizResponse } = require("../src/services/quiz");
@@ -93,14 +93,15 @@ test("assignment schema rejects an impossible calendar date", () => {
   assert.match(task.validateSync().errors.dueDate.message, /real date/);
 });
 
-test("study plan schema rejects an end time before its start time", async () => {
-  const plan = new StudyPlan({
+test("study session schema rejects an end time before its start time", async () => {
+  const session = new StudySession({
+    title: "Cell review",
     subject: "Biology",
     date: "2025-09-10",
     startTime: "16:00",
     endTime: "15:30",
   });
-  await assert.rejects(plan.validate(), /End time must be later/);
+  await assert.rejects(session.validate(), /End time must be later/);
 });
 
 test("password hashing stores a verifiable hash instead of the original password", async () => {

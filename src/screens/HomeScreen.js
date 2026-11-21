@@ -18,7 +18,7 @@ export default function HomeScreen({ navigation }) {
   const { user } = useAuth();
   const userId = user?.id || user?._id;
   const tasks = useRemoteList("/tasks", "tasks", userId);
-  const plans = useRemoteList("/study-plans", "studyPlans", userId);
+  const plans = useRemoteList("/study-sessions", "studySessions", userId);
   const notes = useRemoteList("/notes", "notes", userId);
   const today = getTodayValue();
 

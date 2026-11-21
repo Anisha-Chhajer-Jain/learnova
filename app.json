@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "CampusMate",
-    "slug": "campusmate",
+    "name": "UniFlow",
+    "slug": "uniflow",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "campusmate",
+    "scheme": "uniflow",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
@@ -25,9 +25,15 @@
       "@react-native-community/datetimepicker",
       "expo-sharing",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "UniFlow uses your photo library when you choose an image to attach to your notes."
+        }
+      ],
+      [
         "expo-camera",
         {
-          "cameraPermission": "Allow CampusMate to use your camera to capture study notes.",
+          "cameraPermission": "Allow UniFlow to use your camera to capture study notes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -35,13 +41,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow CampusMate to find nearby study resources while you use the app."
+          "locationWhenInUsePermission": "Allow UniFlow to find nearby study resources while you use the app."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Allow CampusMate to help you choose a classmate to share study material with."
+          "contactsPermission": "Allow UniFlow to help you choose a classmate to share study material with."
         }
       ],
       [
@@ -52,11 +58,11 @@
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.learnova.campusmate",
+      "bundleIdentifier": "com.learnova.uniflow",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.learnova.campusmate",
+      "package": "com.learnova.uniflow",
       "adaptiveIcon": {
         "backgroundColor": "#f7f7ff",
         "foregroundImage": "./src/assets/android-icon-foreground.png",

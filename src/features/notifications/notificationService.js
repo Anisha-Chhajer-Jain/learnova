@@ -1,19 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
 const CHANNEL_ID = "study-reminders";
 const REMINDERS_KEY = "campusmate_local_reminders";
+const SESSION_REMINDERS_KEY = "uniflow_session_reminders";
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+if (Platform.OS !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 export async function requestNotificationPermission() {
+  if (Platform.OS === "web") {
+    throw new Error("Study reminders are available in the Android and iOS app.");
+  }
+
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: "Study reminders",
     importance: Notifications.AndroidImportance.DEFAULT,
@@ -79,10 +87,82 @@ export async function cancelStudyReminder(identifier) {
 
 export async function cancelAllStudyReminders() {
   const reminders = await getSavedReminders();
+  const sessionReminders = await getSessionReminders();
   await Promise.all(reminders.map(({ identifier }) =>
     Notifications.cancelScheduledNotificationAsync(identifier)
   ));
+  await Promise.all(sessionReminders.map(({ identifier }) =>
+    Notifications.cancelScheduledNotificationAsync(identifier)
+  ));
   await saveReminders([]);
+  await AsyncStorage.setItem(SESSION_REMINDERS_KEY, JSON.stringify([]));
+}
+
+export async function scheduleSessionReminder(session) {
+  await cancelSessionReminder(session._id);
+  if (!session.reminderMinutes) return null;
+
+  const permission = await requestNotificationPermission();
+  if (!permission.granted) {
+    throw new Error("Allow notifications in device settings to set a study reminder.");
+  }
+
+  const [year, month, day] = session.date.split("-").map(Number);
+  const [hours, minutes] = session.startTime.split(":").map(Number);
+  const reminderAt = new Date(year, month - 1, day, hours, minutes);
+  reminderAt.setMinutes(reminderAt.getMinutes() - session.reminderMinutes);
+  if (reminderAt.getTime() <= Date.now()) {
+    throw new Error("The selected reminder time has already passed.");
+  }
+
+  const identifier = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Study session: ${session.subject}`,
+      body: `${session.title} starts in ${session.reminderMinutes} minutes.`,
+      data: { screen: "Planner", sessionId: session._id },
+      sound: "default",
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: reminderAt,
+      channelId: CHANNEL_ID,
+    },
+  });
+
+  try {
+    const saved = await getSessionReminders();
+    await AsyncStorage.setItem(SESSION_REMINDERS_KEY, JSON.stringify([
+      ...saved.filter((reminder) => reminder.sessionId !== session._id),
+      { sessionId: session._id, identifier },
+    ]));
+  } catch (error) {
+    await Notifications.cancelScheduledNotificationAsync(identifier);
+    throw error;
+  }
+  return identifier;
+}
+
+export async function cancelSessionReminder(sessionId) {
+  if (Platform.OS === "web") return;
+  const reminders = await getSessionReminders();
+  const reminder = reminders.find((item) => item.sessionId === sessionId);
+  if (reminder) {
+    await Notifications.cancelScheduledNotificationAsync(reminder.identifier);
+    await AsyncStorage.setItem(
+      SESSION_REMINDERS_KEY,
+      JSON.stringify(reminders.filter((item) => item.sessionId !== sessionId)),
+    );
+  }
+}
+
+async function getSessionReminders() {
+  const saved = await AsyncStorage.getItem(SESSION_REMINDERS_KEY);
+  if (!saved) return [];
+  const reminders = JSON.parse(saved);
+  if (!Array.isArray(reminders)) {
+    throw new Error("Saved session reminders have an invalid format.");
+  }
+  return reminders;
 }
 
 async function saveReminders(reminders) {

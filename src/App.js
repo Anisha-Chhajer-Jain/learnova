@@ -7,7 +7,7 @@ import { MediaProvider } from "./context/MediaContext";
 import AppNavigator from "./navigation/AppNavigator";
 
 SplashScreen.preventAutoHideAsync().catch((error) => {
-  console.warn("Could not keep the CampusMate splash screen visible:", error);
+  console.warn("Could not keep the UniFlow splash screen visible:", error);
 });
 
 export default function App() {
@@ -29,7 +29,7 @@ function AppContent() {
     if (isLoading) return undefined;
     const frame = requestAnimationFrame(() => {
       SplashScreen.hideAsync().catch((error) => {
-        console.warn("Could not hide the CampusMate splash screen:", error);
+        console.warn("Could not hide the UniFlow splash screen:", error);
       });
     });
     return () => cancelAnimationFrame(frame);

@@ -4,7 +4,7 @@ const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const authRoutes = require("./routes/auth").router;
 const taskRoutes = require("./routes/tasks");
-const studyPlanRoutes = require("./routes/studyPlans");
+const studySessionRoutes = require("./routes/studySessions");
 const noteRoutes = require("./routes/notes");
 const aiRoutes = require("./routes/ai");
 const requireAuth = require("./middleware/auth");
@@ -40,7 +40,7 @@ app.get("/api/health", requireAuth, (_req, res) => {
 });
 app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
-app.use("/api/study-plans", studyPlanRoutes);
+app.use("/api/study-sessions", studySessionRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/ai", aiRoutes);
 app.use(notFound);

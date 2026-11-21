@@ -7,7 +7,7 @@ export default function ProfileScreen({ navigation }) {
   const { user, signOut } = useAuth();
 
   function confirmSignOut() {
-    Alert.alert("Sign out of CampusMate?", "Your saved study data stays on your account.", [
+    Alert.alert("Sign out of UniFlow?", "Your saved study data stays on your account.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign out",
@@ -25,7 +25,7 @@ export default function ProfileScreen({ navigation }) {
         <ScreenHeader
           eyebrow="Your space"
           title="Profile"
-          description="Manage your CampusMate account and preferences."
+          description="Manage your UniFlow account and preferences."
         />
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
@@ -36,9 +36,9 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         <View style={styles.infoCard}>
-          <Text style={styles.sectionTitle}>About CampusMate</Text>
+          <Text style={styles.sectionTitle}>About UniFlow</Text>
           <Text style={styles.description}>
-            Plan Smarter. Learn Better. Achieve More.
+            Plan Smarter. Study Better. Stay Ahead.
           </Text>
           <Text style={styles.version}>Student Companion · Version 1.0</Text>
         </View>

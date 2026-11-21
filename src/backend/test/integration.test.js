@@ -87,18 +87,48 @@ test("authenticated API flows work with an isolated MongoDB test database", {
     assert.equal((await updateResponse.json()).task.status, "completed");
     assert.equal((await send(`/tasks/${task._id}`, { method: "DELETE", token })).status, 204);
 
-    const planResponse = await send("/study-plans", {
+    const planResponse = await send("/study-sessions", {
       method: "POST",
       token,
-      body: { subject: "Biology", date: "2025-09-10", startTime: "16:00", endTime: "17:00", notes: "" },
+      body: {
+        title: "Cell review",
+        subject: "Biology",
+        date: "2025-09-10",
+        startTime: "16:00",
+        endTime: "17:00",
+        notes: "",
+      },
     });
     assert.equal(planResponse.status, 201);
-    const invalidPlan = await send("/study-plans", {
+    const overlappingSession = await send("/study-sessions", {
       method: "POST",
       token,
-      body: { subject: "Biology", date: "2025-09-10", startTime: "17:00", endTime: "16:00" },
+      body: {
+        title: "Another session",
+        subject: "Biology",
+        date: "2025-09-10",
+        startTime: "16:30",
+        endTime: "17:30",
+      },
     });
-    assert.equal(invalidPlan.status, 400);
+    assert.equal(overlappingSession.status, 409);
+
+    const focusResponse = await send(`/study-sessions/${(await planResponse.clone().json()).studySession._id}/focus`, {
+      method: "PATCH",
+      token,
+      body: { minutes: 25 },
+    });
+    assert.equal(focusResponse.status, 200);
+    assert.equal((await focusResponse.json()).studySession.actualMinutes, 25);
+
+    const completeResponse = await send(
+      `/study-sessions/${(await planResponse.clone().json()).studySession._id}/complete`,
+      { method: "PATCH", token },
+    );
+    assert.equal(completeResponse.status, 200);
+    const completedSession = (await completeResponse.json()).studySession;
+    assert.equal(completedSession.status, "completed");
+    assert.equal(completedSession.actualMinutes, 25);
 
     const noteResponse = await send("/notes", {
       method: "POST",

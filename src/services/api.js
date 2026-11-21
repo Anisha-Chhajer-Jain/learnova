@@ -1,7 +1,11 @@
 import axios from "axios";
-import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+import { getSessionValue } from "./sessionStorage";
 
-const baseURL = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000/api";
+const defaultApiUrl = Platform.OS === "web"
+  ? "http://localhost:5000/api"
+  : "http://10.0.2.2:5000/api";
+const baseURL = process.env.EXPO_PUBLIC_API_URL || defaultApiUrl;
 
 const api = axios.create({
   baseURL,
@@ -10,7 +14,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync("campusmate_token");
+  const token = await getSessionValue("campusmate_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -18,7 +22,7 @@ api.interceptors.request.use(async (config) => {
 export function getApiErrorMessage(error, fallback = "Something went wrong. Please try again.") {
   if (error.response?.data?.message) return error.response.data.message;
   if (error.code === "ECONNABORTED") return "The request timed out. Check your connection and retry.";
-  if (!error.response) return "Cannot reach CampusMate. Check the API address and your connection.";
+  if (!error.response) return "Cannot reach UniFlow. Check the API address and your connection.";
   return fallback;
 }
 

@@ -22,7 +22,7 @@ test.after(async () => {
 });
 
 test("private endpoints reject requests without a bearer token", async () => {
-  for (const path of ["/health", "/auth/me", "/tasks", "/study-plans", "/notes", "/ai/tutor"]) {
+  for (const path of ["/health", "/auth/me", "/tasks", "/study-sessions", "/notes", "/ai/tutor"]) {
     const response = await fetch(`${baseUrl}${path}`);
     assert.equal(response.status, 401, `${path} should require authentication`);
   }
