@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -9,7 +9,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Sharing from "expo-sharing";
 import { useAuth } from "../context/AuthContext";
+import { useMedia } from "../context/MediaContext";
 import useRemoteList from "../hooks/useRemoteList";
 import { getApiErrorMessage } from "../services/api";
 import { copyText } from "../../4.Clipboard/clipboard";
@@ -25,13 +28,47 @@ const emptyNote = { title: "", subject: "", content: "" };
 
 export default function NotesScreen() {
   const { user } = useAuth();
+  const { capturedImage, savedFiles } = useMedia();
+  const userId = user?.id || user?._id || "workspace";
   const { items: notes, loading, error, reload, save, remove } =
-    useRemoteList("/notes", "notes", user?.id || user?._id);
+    useRemoteList("/notes", "notes", userId);
+  const attachmentStorageKey = `campusmate_note_attachments_${userId}`;
   const [query, setQuery] = useState("");
   const [noteForm, setNoteForm] = useState(null);
+  const [formAttachmentOptions, setFormAttachmentOptions] = useState([]);
+  const [attachmentLocations, setAttachmentLocations] = useState({});
+  const [attachmentsReady, setAttachmentsReady] = useState(false);
+  const [attachmentError, setAttachmentError] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setAttachmentsReady(false);
+    setAttachmentLocations({});
+    setAttachmentError("");
+    AsyncStorage.getItem(attachmentStorageKey).then((value) => {
+      if (!active) return;
+      if (!value) {
+        setAttachmentsReady(true);
+        return;
+      }
+      const saved = JSON.parse(value);
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+        throw new Error("The saved note attachment list has an invalid format.");
+      }
+      setAttachmentLocations(saved);
+      setAttachmentError("");
+      setAttachmentsReady(true);
+    }).catch((storageError) => {
+      if (active) {
+        setAttachmentError(storageError.message || "Could not load note attachments.");
+        setAttachmentsReady(true);
+      }
+    });
+    return () => { active = false; };
+  }, [attachmentStorageKey]);
 
   const filteredNotes = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
@@ -45,13 +82,44 @@ export default function NotesScreen() {
   }, [notes, query]);
 
   function openForm(note) {
+    if (!attachmentsReady) {
+      setAttachmentError("Please wait for saved note attachments to finish loading.");
+      return;
+    }
     setFormError("");
     setEditingId(note?._id ?? null);
+    const localOptions = [
+      ...(capturedImage ? [{
+        id: `photo:${capturedImage.name}`,
+        name: capturedImage.name,
+        mimeType: capturedImage.type || "image/jpeg",
+        kind: "photo",
+        uri: capturedImage.uri,
+      }] : []),
+      ...savedFiles.map((file) => ({
+        id: file.id || `file:${file.savedAt || file.name}:${file.name}`,
+        name: file.name,
+        mimeType: file.mimeType || "application/octet-stream",
+        kind: "document",
+        uri: file.uri,
+      })),
+    ];
+    const existingAttachments = note?.attachments || [];
+    const existingOptions = existingAttachments.map((attachment) => ({
+      ...attachment,
+      uri: attachmentLocations[note._id]?.[attachment.id],
+    }));
+    const options = [...localOptions];
+    existingOptions.forEach((attachment) => {
+      if (!options.some((option) => option.id === attachment.id)) options.push(attachment);
+    });
+    setFormAttachmentOptions(options);
     setNoteForm(note ? {
       title: note.title,
       subject: note.subject || "",
       content: note.content || "",
-    } : { ...emptyNote });
+      attachments: existingAttachments.map((attachment) => attachment.id),
+    } : { ...emptyNote, attachments: [] });
   }
 
   async function saveNote(values) {
@@ -63,16 +131,43 @@ export default function NotesScreen() {
 
     setSaving(true);
     try {
-      await save({
+      const attachments = formAttachmentOptions
+        .filter((attachment) => (values.attachments || []).includes(attachment.id))
+        .map(({ id, name, mimeType, kind, uri }) => ({ id, name, mimeType, kind, uri }));
+      const response = await save({
         ...values,
         title: values.title.trim(),
         subject: values.subject.trim(),
         content: values.content.trim(),
+        attachments: attachments.map(({ id, name, mimeType, kind }) => ({ id, name, mimeType, kind })),
       }, editingId);
+      const savedNote = response?.note ?? response;
+      const noteId = savedNote?._id ?? editingId;
+      if (!noteId && attachments.length) {
+        throw new Error("The server saved the note without returning its ID, so attachments could not be linked.");
+      }
+      if (noteId) {
+        const nextLocations = { ...attachmentLocations };
+        if (attachments.some((attachment) => attachment.uri)) {
+          nextLocations[noteId] = Object.fromEntries(
+            attachments.filter((attachment) => attachment.uri).map(({ id, uri }) => [id, uri]),
+          );
+        } else {
+          delete nextLocations[noteId];
+        }
+        try {
+          await AsyncStorage.setItem(attachmentStorageKey, JSON.stringify(nextLocations));
+        } catch {
+          throw new Error("The note was saved, but local attachment links could not be saved.");
+        }
+        setAttachmentLocations(nextLocations);
+      }
       setNoteForm(null);
       setEditingId(null);
     } catch (requestError) {
-      setFormError(getApiErrorMessage(requestError, "Could not save this note."));
+      setFormError(requestError.isAxiosError
+        ? getApiErrorMessage(requestError, "Could not save this note.")
+        : requestError.message || "Could not save this note.");
     } finally {
       setSaving(false);
     }
@@ -87,6 +182,10 @@ export default function NotesScreen() {
         onPress: async () => {
           try {
             await remove(note._id);
+            const nextLocations = { ...attachmentLocations };
+            delete nextLocations[note._id];
+            await AsyncStorage.setItem(attachmentStorageKey, JSON.stringify(nextLocations));
+            setAttachmentLocations(nextLocations);
           } catch (requestError) {
             Alert.alert("Could not delete note", getApiErrorMessage(requestError));
           }
@@ -112,6 +211,22 @@ export default function NotesScreen() {
     }
   }
 
+  async function handleOpenAttachment(note, attachment) {
+    const uri = attachmentLocations[note._id]?.[attachment.id];
+    if (!uri) {
+      Alert.alert("File is not on this device", "This attachment was added on another device or is no longer available locally.");
+      return;
+    }
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        throw new Error("Opening files is not supported on this device.");
+      }
+      await Sharing.shareAsync(uri, { mimeType: attachment.mimeType });
+    } catch (openError) {
+      Alert.alert("Could not open attachment", openError.message || "Try opening the file from Study Documents.");
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -131,6 +246,7 @@ export default function NotesScreen() {
           autoCapitalize="none"
         />
         <ErrorPanel message={error} onRetry={reload} />
+        {attachmentError ? <Text accessibilityRole="alert" style={styles.attachmentError}>{attachmentError}</Text> : null}
 
         {loading && notes.length === 0 ? (
           <LoadingState label="Loading your notes..." />
@@ -153,6 +269,7 @@ export default function NotesScreen() {
                 onDelete={() => confirmDelete(item)}
                 onCopy={() => handleCopy(item)}
                 onShare={() => handleShare(item)}
+                onOpenAttachment={(attachment) => handleOpenAttachment(item, attachment)}
               />
             )}
           />
@@ -168,6 +285,16 @@ export default function NotesScreen() {
             { key: "title", label: "Title", placeholder: "e.g. Cell structure", maxLength: 160 },
             { key: "subject", label: "Subject", placeholder: "e.g. Biology", maxLength: 100 },
             { key: "content", label: "Note content", placeholder: "Write down the key ideas...", multiline: true, maxLength: 12000 },
+            {
+              key: "attachments",
+              label: "Attachments",
+              type: "multiChoice",
+              options: formAttachmentOptions.map((attachment) => ({
+                value: attachment.id,
+                label: attachment.name,
+              })),
+              hint: "Choose a captured photo or saved document. The file stays on this device; only its name and type are synced with the note.",
+            },
           ]}
           onClose={() => setNoteForm(null)}
           onSave={saveNote}
@@ -179,7 +306,7 @@ export default function NotesScreen() {
   );
 }
 
-function NoteCard({ note, onEdit, onDelete, onCopy, onShare }) {
+function NoteCard({ note, onEdit, onDelete, onCopy, onShare, onOpenAttachment }) {
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
@@ -190,6 +317,17 @@ function NoteCard({ note, onEdit, onDelete, onCopy, onShare }) {
         <Text style={styles.date}>{formatDateLabel(note.updatedAt || note.createdAt)}</Text>
       </View>
       <Text style={styles.content} numberOfLines={4}>{note.content}</Text>
+      {note.attachments?.length ? (
+        <View style={styles.attachments}>
+          {note.attachments.map((attachment) => (
+            <TextButton
+              key={attachment.id}
+              title={`📎 ${attachment.name}`}
+              onPress={() => onOpenAttachment(attachment)}
+            />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <TextButton title="Copy" onPress={onCopy} />
         <TextButton title="Share" onPress={onShare} />
@@ -226,5 +364,7 @@ const styles = StyleSheet.create({
   textButton: { paddingVertical: 2 },
   textButtonLabel: { color: colors.primary, fontSize: 11, fontWeight: "700" },
   danger: { color: colors.danger },
+  attachments: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 10 },
+  attachmentError: { color: colors.danger, fontSize: 11, marginBottom: 8 },
   spacer: { flex: 1 },
 });

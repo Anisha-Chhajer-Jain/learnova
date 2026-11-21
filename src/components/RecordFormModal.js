@@ -88,6 +88,33 @@ export default function RecordFormModal({
                       </Pressable>
                     ))}
                   </View>
+                ) : field.type === "multiChoice" ? (
+                  <>
+                    <View style={styles.choices}>
+                      {field.options.map((option) => {
+                        const selected = (values[field.key] || []).includes(option.value);
+                        return (
+                          <Pressable
+                            key={option.value}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: selected }}
+                            onPress={() => setValue(
+                              field.key,
+                              selected
+                                ? values[field.key].filter((value) => value !== option.value)
+                                : [...(values[field.key] || []), option.value],
+                            )}
+                            style={[styles.choice, selected && styles.selectedChoice]}
+                          >
+                            <Text style={[styles.choiceText, selected && styles.selectedChoiceText]}>
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    {field.hint ? <Text style={styles.hint}>{field.hint}</Text> : null}
+                  </>
                 ) : field.type === "date" || field.type === "time" ? (
                   <>
                     <Pressable
@@ -152,6 +179,7 @@ const styles = StyleSheet.create({
   selectedChoice: { borderColor: colors.primary, backgroundColor: "#f0efff" },
   choiceText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
   selectedChoiceText: { color: colors.primaryDark },
+  hint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 8 },
   error: { color: colors.danger, backgroundColor: "#fff1f3", borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 19, marginBottom: 12 },
   actions: { flexDirection: "row", alignItems: "center", marginTop: 8 },
   actionSpacer: { width: 10 },
