@@ -15,6 +15,16 @@ import colors from "../theme/colors";
 
 const MODES = ["Tutor", "Summary", "Quiz"];
 
+function getSubmitLabel(mode) {
+  if (mode === "Tutor") return "Ask tutor";
+  if (mode === "Summary") return "Summarize notes";
+  return "Create quiz";
+}
+
+function getResultTitle(mode) {
+  return mode === "Tutor" ? "Tutor answer" : "Study summary";
+}
+
 export default function AIStudyScreen() {
   const [mode, setMode] = useState("Tutor");
   const [question, setQuestion] = useState("");
@@ -73,6 +83,14 @@ export default function AIStudyScreen() {
     });
   }
 
+  function changeMode(nextMode) {
+    setMode(nextMode);
+    setError("");
+    setResult("");
+    setQuiz(null);
+    setQuizFinished(false);
+  }
+
   function nextQuestion() {
     if (answers[questionIndex] == null) {
       setError("Choose an answer before continuing.");
@@ -107,7 +125,7 @@ export default function AIStudyScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: mode === item }}
               disabled={loading}
-              onPress={() => { setMode(item); setError(""); setResult(""); setQuiz(null); }}
+              onPress={() => changeMode(item)}
               style={[styles.modeTab, mode === item && styles.activeModeTab]}
             >
               <Text style={[styles.modeText, mode === item && styles.activeModeText]}>{item}</Text>
@@ -160,13 +178,13 @@ export default function AIStudyScreen() {
           Your text is sent to the CampusMate server and Google Gemini to create a response. Avoid including private information.
         </Text>
         <Pressable accessibilityRole="button" disabled={loading} onPress={submit} style={[styles.primary, loading && styles.disabled]}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{mode === "Tutor" ? "Ask tutor" : mode === "Summary" ? "Summarize notes" : "Create quiz"}</Text>}
+          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{getSubmitLabel(mode)}</Text>}
         </Pressable>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
         {result ? (
           <View style={styles.resultCard}>
-            <Text style={styles.resultTitle}>{mode === "Tutor" ? "Tutor answer" : "Study summary"}</Text>
+            <Text style={styles.resultTitle}>{getResultTitle(mode)}</Text>
             <Text selectable style={styles.resultText}>{result}</Text>
           </View>
         ) : null}

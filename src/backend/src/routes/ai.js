@@ -2,6 +2,7 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const requireAuth = require("../middleware/auth");
 const { generateText } = require("../services/gemini");
+const { parseQuizResponse } = require("../services/quiz");
 
 const router = express.Router();
 const aiLimit = rateLimit({
@@ -62,35 +63,12 @@ router.post("/quiz", async (req, res) => {
     `Study notes:\n${text.trim()}`,
   ].join("\n\n");
 
-  const answer = await generateText(prompt, { responseMimeType: "application/json", temperature: 0.2 });
-  let parsed;
-  try {
-    const jsonText = answer.startsWith("{") ? answer : answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1);
-    parsed = JSON.parse(jsonText);
-  } catch {
-    const error = new Error("The AI service returned an invalid quiz. Please generate another one.");
-    error.status = 502;
-    throw error;
-  }
-  const questions = parsed.questions;
-  const valid = Array.isArray(questions)
-    && questions.length > 0
-    && questions.length <= questionCount
-    && questions.every((item) => item
-      && typeof item.question === "string"
-      && Array.isArray(item.options)
-      && item.options.length === 4
-      && item.options.every((option) => typeof option === "string")
-      && Number.isInteger(item.correctAnswer)
-      && item.correctAnswer >= 0
-      && item.correctAnswer < 4
-      && typeof item.explanation === "string");
-  if (!valid) {
-    const error = new Error("The AI service returned an incomplete quiz. Please generate another one.");
-    error.status = 502;
-    throw error;
-  }
-  return res.json({ quiz: { questions } });
+  const answer = await generateText(prompt, {
+    responseMimeType: "application/json",
+    temperature: 0.2,
+  });
+  const quiz = parseQuizResponse(answer, questionCount);
+  return res.json({ quiz });
 });
 
 module.exports = router;

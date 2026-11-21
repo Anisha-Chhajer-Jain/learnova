@@ -1,31 +1,25 @@
 # CampusMate
 
-CampusMate is a student companion built with Expo and React Native. It helps students plan assignments, organise study sessions and notes, and use optional phone tools from one app.
+CampusMate is a study planner app for keeping assignments, study sessions, and class notes together. It is built with Expo and React Native. A small Express and MongoDB server saves a student's account and study data.
 
-## What is included
+## What you can do
 
-- **Assignments:** create, filter, complete, and remove tasks.
-- **Study planner:** plan sessions by date and time.
-- **Notes:** search and edit notes, copy or share text, and link local photos or documents.
-- **AI Study Buddy:** ask a tutor question, summarize notes, or practise with a quiz using Gemini.
-- **Profile and sign-in:** create an account, sign in, and sign out.
-- **Phone tools:** capture a note photo, look up nearby libraries, choose a classmate to text, use the clipboard, and share text or files.
-- **Reminders:** schedule or cancel local study notifications.
-- **Connection status:** check internet access and the CampusMate API.
-- **Study documents:** import, open, share, and remove local PDF, text, Word, or PowerPoint files. Each file is limited to 20 MB.
+- Add assignments, set deadlines, and mark work as complete.
+- Plan study sessions and review today's schedule.
+- Write, search, copy, and share class notes.
+- Take a photo of handwritten notes or save a study document on your phone.
+- Set local study reminders and check your internet connection.
+- Ask the AI tutor a question, summarize notes, or make a practice quiz.
 
-Local photos and document contents stay on the phone. Notes sync only attachment names and file types, not local file paths or file contents. AI requests send the text you enter to the CampusMate API and Google Gemini; avoid sending private information.
+Camera, location, and contacts are only used when you open the matching tool and grant permission. Photos and documents stay on the phone. The server stores attachment names and types, not local file paths or file contents. AI text is sent to the server and Google Gemini, so don't include private information.
 
-## Requirements
+## Run it locally
 
-- Node.js 20 or newer and npm.
-- MongoDB, running locally or available through a MongoDB connection string.
-- An Android emulator or Expo Go for mobile development.
-- A Gemini API key to use AI tools. The rest of the app works without it.
+You need Node.js 20 or newer, npm, and MongoDB. Android development works with Expo Go or an Android emulator.
 
-## Start the backend
+### 1. Set up the server
 
-Open a terminal at the project root and install the server packages from `src/backend`:
+Open a terminal in the project folder:
 
 ```powershell
 Set-Location src/backend
@@ -33,57 +27,57 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Edit `src/backend/.env` and set `MONGODB_URI` and a private, random `JWT_SECRET` with at least 32 characters. Add `GEMINI_API_KEY` to enable the AI routes. Keep `.env` private; it is ignored by Git.
+Open `src/backend/.env` and set:
 
-Run the API:
+- `MONGODB_URI` to your MongoDB connection string.
+- `JWT_SECRET` to a private, random string at least 32 characters long.
+- `GEMINI_API_KEY` if you want to use the AI tools.
+
+Start the server:
 
 ```powershell
 npm run dev
 ```
 
-The API listens on port `5000` by default. It provides account, assignment, study-plan, note, and AI routes under `/api`. The health route is `/api/health` and requires a signed-in user.
+Leave that terminal open. The API runs on port `5000`.
 
-## Start the mobile app
+### 2. Start the app
 
-From the project root, install the Expo packages:
+Open a second terminal in the project folder:
 
 ```powershell
 npm install
-```
-
-The `src/.env.example` template points Android emulators at `http://10.0.2.2:5000/api`. Copy it to a root `.env` file if you want to configure a different API address:
-
-```powershell
-Copy-Item src/.env.example .env
-```
-
-For a physical phone, set `EXPO_PUBLIC_API_URL` to the backend computer's reachable LAN address. Both devices must be on the same network. Use HTTPS for a deployed backend.
-
-Start Expo:
-
-```powershell
 npx expo start
 ```
 
-Use the Expo CLI to open the Android emulator or scan the QR code with Expo Go. Camera, location, contacts, and notifications require a real device or a compatible development build to fully test.
+The default API address in `src/.env.example` works with an Android emulator. For a real phone, copy `src/.env.example` to `.env` in the project root and set `EXPO_PUBLIC_API_URL` to the computer's local network address. Make sure both devices are on the same Wi-Fi.
 
-## Tests and checks
+Use the Expo screen to open an emulator or scan its QR code. Some phone features need a real device or a development build; a simulator may not have a camera or contacts to test.
 
-Run the backend validation and API tests from the project root:
+## How the pieces fit together
+
+When the app opens, `src/App.js` sets up the shared app state and navigation. The screens under `src/screens/` show assignments, the planner, notes, and the dashboard. The screens under `src/features/` handle phone tools such as the camera and document picker.
+
+When a student signs in, `src/context/AuthContext.js` saves the session token securely. `src/services/api.js` adds that token to API requests. Assignment, planner, and note screens use `src/hooks/useRemoteList.js` to load and save their data. It also keeps a local copy of each list so it can still be shown if the server is temporarily unreachable.
+
+The server lives under `src/backend/`. Routes check the signed-in user, models describe the MongoDB records, and `src/backend/src/services/gemini.js` sends AI requests to Gemini. The AI key stays on the server; it is not included in the mobile app.
+
+## Run the tests
+
+From `src/backend`:
 
 ```powershell
-Set-Location src/backend
 npm test
 ```
 
-The MongoDB integration test is skipped unless `CAMPUSMATE_TEST_MONGODB_URI` points to a dedicated database named `campusmate_test_*`. It clears only that database when it finishes. For example:
+This runs the API and validation tests. The MongoDB integration test only runs when `CAMPUSMATE_TEST_MONGODB_URI` points to a separate database whose name begins with `campusmate_test_`. The test deletes that test database when it finishes; don't point it at personal or production data.
 
 ```powershell
 $env:CAMPUSMATE_TEST_MONGODB_URI = "mongodb://127.0.0.1:27017/campusmate_test_local"
 npm test
 ```
 
-Return to the project root to check Expo package compatibility and produce an Android JavaScript bundle:
+To check the Expo packages and create an Android JavaScript bundle, return to the project root:
 
 ```powershell
 Set-Location ..\..
@@ -91,25 +85,21 @@ npx expo install --check
 npx expo export --platform android
 ```
 
-## Build an Android APK
-
-An APK can be built with an Expo Application Services account. Sign in to EAS, then run:
+The export is not an APK. To request an installable APK, sign in to Expo Application Services and run this from the project root:
 
 ```powershell
 npx eas-cli build --platform android --profile preview
 ```
 
-The `preview` profile in `eas.json` requests an installable APK. EAS needs Android signing credentials; the build is not produced by the JavaScript export command.
+## Where to look
 
-## Project layout
+- `src/screens/` — app screens.
+- `src/components/` — UI pieces used by more than one screen.
+- `src/context/` — shared sign-in and media state.
+- `src/features/` — native phone tools.
+- `src/backend/src/routes/` — API endpoints.
+- `src/backend/src/models/` — MongoDB data shapes.
+- `src/backend/test/` — backend tests.
+- `src/assets/` — app icons and splash images.
 
-All application, backend, and test source code and app assets live under `src/`:
-
-- `src/App.js` — app providers, splash-screen lifecycle, and root navigation.
-- `src/screens/`, `src/navigation/`, `src/components/`, and `src/context/` — mobile app UI and shared logic.
-- `src/features/` — camera, location, contacts, clipboard, sharing, notifications, network, and file tools.
-- `src/backend/src/models/`, `src/backend/src/routes/`, and `src/backend/src/services/` — API and MongoDB implementation.
-- `src/backend/test/` — backend unit, API, and MongoDB integration tests.
-- `src/assets/` — icons, splash images, and favicon.
-
-The root `App.js` and `index.js` are small Expo bootstrap files. Expo and npm configuration files (`app.json`, `package.json`, `eas.json`) stay at the project root because the build tools expect them there.
+Expo expects a few startup and configuration files, such as `App.js`, `index.js`, `app.json`, and `package.json`, at the project root. The actual app, backend, and test source is under `src/`.

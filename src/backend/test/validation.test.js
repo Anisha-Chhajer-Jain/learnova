@@ -6,6 +6,7 @@ const Note = require("../src/models/Note");
 const StudyPlan = require("../src/models/StudyPlan");
 const User = require("../src/models/User");
 const { cleanAttachmentList, isDateOnly, isEmail, isTime } = require("../src/utils/validation");
+const { parseQuizResponse } = require("../src/services/quiz");
 
 test("date and time helpers accept valid values and reject impossible ones", () => {
   assert.equal(isDateOnly("2024-02-29"), true);
@@ -19,6 +20,30 @@ test("date and time helpers accept valid values and reject impossible ones", () 
 test("email helper accepts a trimmed email address", () => {
   assert.equal(isEmail(" student@example.edu "), true);
   assert.equal(isEmail("not-an-email"), false);
+});
+
+test("quiz parser accepts a valid quiz returned inside a JSON code block", () => {
+  const quiz = parseQuizResponse(
+    '```json\n{"questions":[{"question":"What is 2 + 2?","options":["3","4","5","6"],"correctAnswer":1,"explanation":"Two plus two is four."}]}\n```',
+    5,
+  );
+
+  assert.equal(quiz.questions.length, 1);
+  assert.equal(quiz.questions[0].options[quiz.questions[0].correctAnswer], "4");
+});
+
+test("quiz parser rejects malformed and incomplete questions", () => {
+  assert.throws(() => parseQuizResponse("not JSON", 5), {
+    message: /invalid quiz/,
+    status: 502,
+  });
+  assert.throws(() => parseQuizResponse(
+    '{"questions":[{"question":"Choose","options":["A","B"],"correctAnswer":4,"explanation":""}]}',
+    5,
+  ), {
+    message: /incomplete quiz/,
+    status: 502,
+  });
 });
 
 test("attachment validation keeps safe metadata and drops local device paths", () => {
