@@ -4,6 +4,7 @@ import PlannerScreen from "../screens/PlannerScreen";
 import TasksScreen from "../screens/TasksScreen";
 import NotesScreen from "../screens/NotesScreen";
 import ProfileScreen from "../screens/ProfileScreen";
+import AIStudyScreen from "../screens/AIStudyScreen";
 import colors from "../theme/colors";
 
 const Tab = createBottomTabNavigator();
@@ -30,6 +31,7 @@ export default function MainTabs() {
       <Tab.Screen name="Planner" component={PlannerScreen} />
       <Tab.Screen name="Tasks" component={TasksScreen} />
       <Tab.Screen name="Notes" component={NotesScreen} />
+      <Tab.Screen name="AIStudy" component={AIStudyScreen} options={{ title: "AI" }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
