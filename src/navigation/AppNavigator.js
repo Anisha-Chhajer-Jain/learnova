@@ -1,15 +1,50 @@
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import * as Notifications from "expo-notifications";
 import { useAuth } from "../context/AuthContext";
 import AuthStack from "./AuthStack";
 import MainTabs from "./MainTabs";
+import CameraScreen from "../../1.Camera/CameraScreen";
+import LocationScreen from "../../2.Location/LocationScreen";
+import ContactsScreen from "../../3.Contacts/ContactsScreen";
+import ClipboardScreen from "../../4.Clipboard/ClipboardScreen";
+import ShareScreen from "../../5.Share/ShareScreen";
+import NotificationsScreen from "../../6.Notifications/NotificationsScreen";
+import NetworkScreen from "../../8.Network/NetworkScreen";
+import FileSystemScreen from "../../9.FileSystem/FileSystemScreen";
 import colors from "../theme/colors";
 
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
   const { isLoading, user, hasCompletedOnboarding } = useAuth();
+  const navigationRef = useNavigationContainerRef();
+  const pendingNotification = useRef(null);
+
+  function openNotification(response) {
+    const destination = response?.notification?.request?.content?.data?.screen;
+    if (!navigationRef.isReady()) {
+      pendingNotification.current = response;
+      return;
+    }
+    if (!navigationRef.getRootState()?.routeNames.includes("MainTabs")) return;
+    navigationRef.navigate("MainTabs", {
+      screen: destination === "Planner" ? "Planner" : "Tasks",
+    });
+  }
+
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response) openNotification(response);
+    }).catch((error) => {
+      console.warn("Could not read the last notification response:", error);
+    });
+
+    return () => subscription.remove();
+  }, []);
 
   if (isLoading) {
     return (
@@ -27,7 +62,15 @@ export default function AppNavigator() {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => {
+        if (pendingNotification.current) {
+          openNotification(pendingNotification.current);
+          pendingNotification.current = null;
+        }
+      }}
+    >
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
@@ -37,11 +80,21 @@ export default function AppNavigator() {
         }}
       >
         {user ? (
-          <Stack.Screen
-            name="MainTabs"
-            component={MainTabs}
-            options={{ headerShown: false }}
-          />
+          <>
+            <Stack.Screen
+              name="MainTabs"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen name="Camera" component={CameraScreen} options={{ title: "Capture a note" }} />
+            <Stack.Screen name="Location" component={LocationScreen} options={{ title: "Nearby resources" }} />
+            <Stack.Screen name="Contacts" component={ContactsScreen} options={{ title: "Share with a classmate" }} />
+            <Stack.Screen name="Clipboard" component={ClipboardScreen} options={{ title: "Clipboard" }} />
+            <Stack.Screen name="Share" component={ShareScreen} options={{ title: "Share study material" }} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Reminders" }} />
+            <Stack.Screen name="Network" component={NetworkScreen} options={{ title: "Connection" }} />
+            <Stack.Screen name="FileSystem" component={FileSystemScreen} options={{ title: "Study documents" }} />
+          </>
         ) : (
           <Stack.Screen
             name="Authentication"
