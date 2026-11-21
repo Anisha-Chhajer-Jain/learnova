@@ -22,7 +22,34 @@
           "imageWidth": 180
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow CampusMate to use your camera to capture study notes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow CampusMate to find nearby study resources while you use the app."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow CampusMate to help you choose a classmate to share study material with."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "study-reminders"
+        }
+      ]
     ],
     "ios": {
       "bundleIdentifier": "com.learnova.campusmate",
