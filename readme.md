@@ -58,7 +58,7 @@ Use the Expo screen to open an emulator or scan its QR code. Some phone features
 
 When the app opens, `src/App.js` sets up the shared app state and navigation. The screens under `src/screens/` show assignments, the planner, notes, and the dashboard. The screens under `src/features/` handle phone tools such as the camera and document picker.
 
-When a student signs in, `src/context/AuthContext.js` saves the session token securely. `src/services/api.js` adds that token to API requests. Assignment, planner, and note screens use `src/hooks/useRemoteList.js` to load and save their data. It also keeps a local copy of each list so it can still be shown if the server is temporarily unreachable.
+When a student signs in, `src/context/AuthContext.js` saves the session token securely. `src/services/api.js` adds that token to API requests. Assignment, planner, and note screens use `src/hooks/useRemoteList.js` to load and save their data. It also keeps a local copy of each list so it can still be shown if the server is temporarily unreachable. Small shared helpers, such as date formatting, live in `src/utils/`.
 
 The server lives under `src/backend/`. Routes check the signed-in user, models describe the MongoDB records, and `src/backend/src/services/gemini.js` sends AI requests to Gemini. The AI key stays on the server; it is not included in the mobile app.
 
@@ -97,6 +97,9 @@ npx eas-cli build --platform android --profile preview
 - `src/components/` — UI pieces used by more than one screen.
 - `src/context/` — shared sign-in and media state.
 - `src/features/` — native phone tools.
+- `src/hooks/` — reusable app behavior, including API-backed lists.
+- `src/utils/` — small helpers used in different parts of the app.
+- `src/services/` and `src/theme/` — API setup and shared colors.
 - `src/backend/src/routes/` — API endpoints.
 - `src/backend/src/models/` — MongoDB data shapes.
 - `src/backend/test/` — backend tests.
