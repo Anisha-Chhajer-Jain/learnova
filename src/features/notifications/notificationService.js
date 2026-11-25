@@ -1,13 +1,24 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
+import { isRunningInExpoGo } from "expo";
 
 const CHANNEL_ID = "study-reminders";
 const REMINDERS_KEY = "campusmate_local_reminders";
 const SESSION_REMINDERS_KEY = "uniflow_session_reminders";
 
-if (Platform.OS !== "web") {
-  Notifications.setNotificationHandler({
+let notificationsModule;
+
+function getNotifications() {
+  if (Platform.OS === "web" || isRunningInExpoGo()) return null;
+  if (!notificationsModule) {
+    notificationsModule = require("expo-notifications");
+  }
+  return notificationsModule;
+}
+
+const initialNotifications = getNotifications();
+if (initialNotifications) {
+  initialNotifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -18,8 +29,13 @@ if (Platform.OS !== "web") {
 }
 
 export async function requestNotificationPermission() {
-  if (Platform.OS === "web") {
-    throw new Error("Study reminders are available in the Android and iOS app.");
+  const Notifications = getNotifications();
+  if (!Notifications) {
+    throw new Error(
+      Platform.OS === "web"
+        ? "Study reminders are available in the Android and iOS app."
+        : "Study reminders require a development build and are unavailable in Expo Go.",
+    );
   }
 
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
@@ -38,6 +54,14 @@ export async function requestNotificationPermission() {
 }
 
 export async function scheduleStudyReminder({ title, body, date, screen }) {
+  const Notifications = getNotifications();
+  if (!Notifications) {
+    throw new Error(
+      Platform.OS === "web"
+        ? "Study reminders are available in the Android and iOS app."
+        : "Study reminders require a development build and are unavailable in Expo Go.",
+    );
+  }
   if (!title.trim() || !body.trim()) {
     throw new Error("Add a title and message for the reminder.");
   }
@@ -80,20 +104,26 @@ export async function getSavedReminders() {
 }
 
 export async function cancelStudyReminder(identifier) {
-  await Notifications.cancelScheduledNotificationAsync(identifier);
+  const Notifications = getNotifications();
+  if (Notifications) {
+    await Notifications.cancelScheduledNotificationAsync(identifier);
+  }
   const reminders = await getSavedReminders();
   await saveReminders(reminders.filter((reminder) => reminder.identifier !== identifier));
 }
 
 export async function cancelAllStudyReminders() {
+  const Notifications = getNotifications();
   const reminders = await getSavedReminders();
   const sessionReminders = await getSessionReminders();
-  await Promise.all(reminders.map(({ identifier }) =>
-    Notifications.cancelScheduledNotificationAsync(identifier)
-  ));
-  await Promise.all(sessionReminders.map(({ identifier }) =>
-    Notifications.cancelScheduledNotificationAsync(identifier)
-  ));
+  if (Notifications) {
+    await Promise.all(reminders.map(({ identifier }) =>
+      Notifications.cancelScheduledNotificationAsync(identifier)
+    ));
+    await Promise.all(sessionReminders.map(({ identifier }) =>
+      Notifications.cancelScheduledNotificationAsync(identifier)
+    ));
+  }
   await saveReminders([]);
   await AsyncStorage.setItem(SESSION_REMINDERS_KEY, JSON.stringify([]));
 }
@@ -102,6 +132,7 @@ export async function scheduleSessionReminder(session) {
   await cancelSessionReminder(session._id);
   if (!session.reminderMinutes) return null;
 
+  const Notifications = getNotifications();
   const permission = await requestNotificationPermission();
   if (!permission.granted) {
     throw new Error("Allow notifications in device settings to set a study reminder.");
@@ -143,7 +174,8 @@ export async function scheduleSessionReminder(session) {
 }
 
 export async function cancelSessionReminder(sessionId) {
-  if (Platform.OS === "web") return;
+  const Notifications = getNotifications();
+  if (!Notifications) return;
   const reminders = await getSessionReminders();
   const reminder = reminders.find((item) => item.sessionId === sessionId);
   if (reminder) {
@@ -156,7 +188,7 @@ export async function cancelSessionReminder(sessionId) {
 }
 
 export async function remapSessionReminder(previousId, nextId) {
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web" || isRunningInExpoGo()) return;
   const reminders = await getSessionReminders();
   const reminder = reminders.find((item) => item.sessionId === previousId);
   if (!reminder) return;

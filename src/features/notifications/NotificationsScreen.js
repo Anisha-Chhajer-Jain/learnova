@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import {
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import RecordFormModal from "../../components/RecordFormModal";
 import AppDialog from "../../components/AppDialog";
 import colors from "../../theme/colors";

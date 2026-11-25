@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import useRemoteList from "../hooks/useRemoteList";
 import api, { getApiErrorMessage } from "../services/api";

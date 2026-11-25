@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import * as Notifications from "expo-notifications";
+import { isRunningInExpoGo } from "expo";
 import { useAuth } from "../context/AuthContext";
 import MainTabs from "./MainTabs";
 import CameraScreen from "../features/camera/CameraScreen";
@@ -10,6 +10,7 @@ import LocationScreen from "../features/location/LocationScreen";
 import ContactsScreen from "../features/contacts/ContactsScreen";
 import ClipboardScreen from "../features/clipboard/ClipboardScreen";
 import ShareScreen from "../features/sharing/ShareScreen";
+import DeviceFeaturesScreen from "../screens/DeviceFeaturesScreen";
 import NotificationsScreen from "../features/notifications/NotificationsScreen";
 import NetworkScreen from "../features/network/NetworkScreen";
 import FileSystemScreen from "../features/files/FileSystemScreen";
@@ -35,7 +36,8 @@ export default function AppNavigator() {
   }
 
   useEffect(() => {
-    if (Platform.OS === "web") return undefined;
+    if (Platform.OS === "web" || isRunningInExpoGo()) return undefined;
+    const Notifications = require("expo-notifications");
     const subscription = Notifications.addNotificationResponseReceivedListener(openNotification);
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) openNotification(response);
@@ -84,6 +86,7 @@ export default function AppNavigator() {
           component={MainTabs}
           options={{ headerShown: false }}
         />
+        <Stack.Screen name="DeviceFeatures" component={DeviceFeaturesScreen} options={{ title: "Device Features" }} />
         <Stack.Screen name="Camera" component={CameraScreen} options={{ title: "Capture a note" }} />
         <Stack.Screen name="Location" component={LocationScreen} options={{ title: "Nearby resources" }} />
         <Stack.Screen name="Contacts" component={ContactsScreen} options={{ title: "Share with a classmate" }} />

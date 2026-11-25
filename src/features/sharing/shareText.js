@@ -1,7 +1,6 @@
-import { Share } from "react-native";
+import { shareTextContent } from "./shareService";
 
 export async function shareText(message, title = "Share with a classmate") {
-  if (!message) throw new Error("There is no content to share.");
-  const result = await Share.share({ message, title });
+  const result = await shareTextContent(message, title);
   return result.action;
 }

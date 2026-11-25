@@ -1,10 +1,22 @@
 import axios from "axios";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 import { getSessionValue } from "./sessionStorage";
 
+function getDevServerHost() {
+  const scriptURL = NativeModules?.SourceCode?.scriptURL;
+  if (typeof scriptURL === "string") {
+    const match = scriptURL.match(/^https?:\/\/([^/:]+)(?::\d+)?/i);
+    if (match?.[1] && match[1] !== "localhost" && match[1] !== "127.0.0.1") {
+      return match[1];
+    }
+  }
+  return null;
+}
+
+const devHost = Platform.OS === "web" ? null : getDevServerHost();
 const defaultApiUrl = Platform.OS === "web"
   ? "http://localhost:5000/api"
-  : "http://10.0.2.2:5000/api";
+  : `http://${devHost || "10.0.2.2"}:5000/api`;
 const baseURL = process.env.EXPO_PUBLIC_API_URL || defaultApiUrl;
 
 const api = axios.create({

@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import useRemoteList from "../hooks/useRemoteList";
 import { formatDateLabel, getDateValue, getTodayValue } from "../utils/dates";

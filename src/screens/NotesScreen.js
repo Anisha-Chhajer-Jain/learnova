@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Sharing from "expo-sharing";
 import { useAuth } from "../context/AuthContext";
@@ -26,7 +26,7 @@ import colors from "../theme/colors";
 
 const emptyNote = { title: "", subject: "", content: "" };
 
-export default function NotesScreen() {
+export default function NotesScreen({ navigation }) {
   const { user } = useAuth();
   const { capturedImage, savedFiles } = useMedia();
   const userId = user?.id || user?._id || "workspace";
@@ -238,7 +238,7 @@ export default function NotesScreen() {
           eyebrow="Keep useful ideas close"
           title="Study Notes"
           description="Save what you learn, organised by subject."
-          action={<View style={styles.addButton}><ActionButton title="+ Note" onPress={() => openForm()} /></View>}
+          action={<View style={styles.addButton}><ActionButton title="Scan My Notes" onPress={() => navigation.navigate('Camera')} /><ActionButton title="+ Note" onPress={() => openForm()} /></View>}
         />
         <TextInput
           accessibilityLabel="Search notes"

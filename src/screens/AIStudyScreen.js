@@ -2,13 +2,13 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getTodayValue } from "../utils/dates";
 import api, { getApiErrorMessage } from "../services/api";
 import ScreenHeader from "../components/ScreenHeader";

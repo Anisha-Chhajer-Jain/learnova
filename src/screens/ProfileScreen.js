@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import AppDialog from "../components/AppDialog";
 import ScreenHeader from "../components/ScreenHeader";
@@ -145,7 +146,7 @@ export default function ProfileScreen({ navigation }) {
           <FeatureLink title="Share study material" detail="Native share sheet" onPress={() => openFeature(navigation, "Share")} />
           <FeatureLink title="Study reminders" detail="Notifications" onPress={() => openFeature(navigation, "Notifications")} />
           <FeatureLink title="Connection status" detail="Network" onPress={() => openFeature(navigation, "Network")} />
-          <FeatureLink title="Study documents" detail="Files" onPress={() => openFeature(navigation, "FileSystem")} />
+          <FeatureLink title="Device Features" detail="All device tools" onPress={() => navigation.navigate('DeviceFeatures')} />
         </View>
 
         <Pressable
