@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -9,6 +10,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { FontAwesome5 } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { useAuth } from "../../context/AuthContext";
 import useRemoteList from "../../hooks/useRemoteList";
@@ -25,6 +28,7 @@ import colors from "../../constants/theme";
 const emptyNote = { title: "", subject: "", content: "" };
 
 export default function NotesScreen() {
+  const router = useRouter();
   const { user } = useAuth();
   const { horizontalPadding, centeredContainer, columns } = useResponsive();
   const userId = user?.id || user?._id || "workspace";
@@ -129,6 +133,37 @@ export default function NotesScreen() {
           style={styles.search}
         />
 
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.toolsBar}
+        >
+          <Pressable onPress={() => router.push("/notes/subjects")} style={styles.toolPill}>
+            <FontAwesome5 name="book" size={12} color={colors.primary} />
+            <Text style={styles.toolPillText}>Subjects</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/notes/pdf-library")} style={styles.toolPill}>
+            <FontAwesome5 name="file-pdf" size={12} color="#dc2626" />
+            <Text style={styles.toolPillText}>PDF Library</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/notes/bookmarks")} style={styles.toolPill}>
+            <FontAwesome5 name="bookmark" size={12} color="#d97706" />
+            <Text style={styles.toolPillText}>Bookmarks</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/notes/ocr-scanner")} style={styles.toolPill}>
+            <FontAwesome5 name="camera" size={12} color="#059669" />
+            <Text style={styles.toolPillText}>OCR Scanner</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/notes/voice-notes")} style={styles.toolPill}>
+            <FontAwesome5 name="microphone" size={12} color="#7c3aed" />
+            <Text style={styles.toolPillText}>Voice Notes</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/ai-assistant/ai-notes")} style={styles.toolPill}>
+            <FontAwesome5 name="robot" size={12} color={colors.primary} />
+            <Text style={styles.toolPillText}>AI Generator</Text>
+          </Pressable>
+        </ScrollView>
+
         {error ? <ErrorPanel message={error} onRetry={reload} /> : null}
 
         {loading && notes.length === 0 ? (
@@ -158,6 +193,16 @@ export default function NotesScreen() {
                   onDelete={() => confirmDelete(item)}
                   onCopy={() => handleCopy(item)}
                   onShare={() => handleShare(item)}
+                  onListen={() => {
+                    router.push({
+                      pathname: "/ai-assistant/text-to-speech",
+                      params: {
+                        title: item.title,
+                        subject: item.subject || "General Notes",
+                        content: item.content || item.title,
+                      },
+                    });
+                  }}
                 />
               </View>
             )}
@@ -194,7 +239,7 @@ export default function NotesScreen() {
   );
 }
 
-function NoteCard({ note, onEdit, onDelete, onCopy, onShare }) {
+function NoteCard({ note, onEdit, onDelete, onCopy, onShare, onListen }) {
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
@@ -206,6 +251,7 @@ function NoteCard({ note, onEdit, onDelete, onCopy, onShare }) {
       </View>
       <Text style={styles.content} numberOfLines={4}>{note.content}</Text>
       <View style={styles.actions}>
+        <TextButton title="Listen" onPress={onListen} />
         <TextButton title="Copy" onPress={onCopy} />
         <TextButton title="Share" onPress={onShare} />
         <View style={styles.spacer} />
@@ -242,4 +288,17 @@ const styles = StyleSheet.create({
   textButtonLabel: { color: colors.primary || "#4f46e5", fontSize: 11, fontWeight: "700" },
   danger: { color: colors.danger || "#d9383a" },
   spacer: { flex: 1 },
+  toolsBar: { gap: 8, paddingBottom: 14 },
+  toolPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: colors.surface || '#fff',
+    borderWidth: 1,
+    borderColor: colors.border || '#e0e0e0',
+  },
+  toolPillText: { fontSize: 12, fontWeight: '700', color: colors.text || '#1a1a2e' },
 });

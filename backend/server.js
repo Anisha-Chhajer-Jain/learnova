@@ -42,6 +42,14 @@ const noteRoutes = require('./routes/notes');
 const uploadRoutes = require('./routes/upload');
 const focusSessionRoutes = require('./routes/focusSessions');
 const notificationRoutes = require('./routes/notifications');
+const subjectRoutes = require('./routes/subjects');
+const bookmarkRoutes = require('./routes/bookmarks');
+const aiRoutes = require('./routes/ai');
+const documentRoutes = require('./routes/documents');
+const quizRoutes = require('./routes/quizzes');
+const flashcardRoutes = require('./routes/flashcards');
+const revisionRoutes = require('./routes/revision');
+const analyticsRoutes = require('./routes/analytics');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/study-sessions', studySessionRoutes);
@@ -50,6 +58,14 @@ app.use('/api/notes', noteRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/focus-sessions', focusSessionRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/subjects', subjectRoutes);
+app.use('/api/bookmarks', bookmarkRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/quizzes', quizRoutes);
+app.use('/api/flashcards', flashcardRoutes);
+app.use('/api/revision', revisionRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Serve uploaded files statically
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));

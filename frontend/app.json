@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "scheme": "learnova",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f5f0e8"
+    },
     "plugins": [
       "expo-secure-store",
       "expo-splash-screen",
@@ -36,7 +41,8 @@
         {
           "contactsPermission": "Allow Learnova to help you choose a classmate to share study material with."
         }
-      ]
+      ],
+      "expo-router"
     ],
     "ios": {
       "bundleIdentifier": "com.learnova.app",

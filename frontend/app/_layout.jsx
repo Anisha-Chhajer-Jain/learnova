@@ -16,22 +16,18 @@ function InnerLayout() {
   useEffect(() => {
     if (isLoading || !hydrated) return;
 
-    // Check if the current route is within the auth route group
     const inAuthGroup = segments[0] === 'auth';
 
     if (!user && !inAuthGroup) {
-      // Redirect to login if user is not signed in and not already in auth flow
       router.replace('/auth/login');
       return;
     }
 
     if (user && inAuthGroup) {
-      // Redirect to home if user is signed in but on an auth screen
       router.replace('/home');
       return;
     }
 
-    // Strict Focus Mode guard: keep user on the active focus screen
     if (
       user &&
       hasActiveSession &&
