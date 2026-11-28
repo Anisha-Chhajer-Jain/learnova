@@ -5,7 +5,9 @@
   "main": "backend/server.js",
   "workspaces": ["frontend", "backend"],
   "scripts": {
-    "start": "npm --workspace frontend run start",
+    "start": "node backend/server.js",
+    "start:backend": "node backend/server.js",
+    "start:frontend": "npm --workspace frontend run start",
     "dev": "npm --workspace backend run dev",
     "install-all": "npm install"
   }
