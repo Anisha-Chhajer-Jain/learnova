@@ -5,6 +5,8 @@ import { getNotificationsModule } from '../services/notificationsClient';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { FocusProvider, useFocus } from '../context/FocusContext';
 import { NotificationProvider } from '../context/NotificationContext';
+import { DrawerProvider } from '../context/DrawerContext';
+import AppDrawer from '../components/AppDrawer';
 import LoadingOverlay from '../src/components/LoadingOverlay';
 
 function InnerLayout() {
@@ -59,7 +61,12 @@ function InnerLayout() {
     );
   }
 
-  return <Slot />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Slot />
+      <AppDrawer />
+    </View>
+  );
 }
 
 export default function RootLayout() {
@@ -67,7 +74,9 @@ export default function RootLayout() {
     <AuthProvider>
       <NotificationProvider>
         <FocusProvider>
-          <InnerLayout />
+          <DrawerProvider>
+            <InnerLayout />
+          </DrawerProvider>
         </FocusProvider>
       </NotificationProvider>
     </AuthProvider>
