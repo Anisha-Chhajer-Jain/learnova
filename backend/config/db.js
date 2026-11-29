@@ -3,24 +3,30 @@ const { mongoUri } = require('./env');
 
 async function connectDB() {
   if (!mongoUri) {
-    console.error(' MONGODB_URI is not defined in backend/.env');
-    console.error('   Please add your MongoDB connection string in backend/.env:');
-    console.error('   MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.example.mongodb.net/learnova?retryWrites=true&w=majority\n');
-    process.exit(1);
+    console.error('❌ MONGODB_URI is not defined and no default is available.');
+    console.error('   Set MONGODB_URI in Render Environment Variables.');
+    // Do NOT exit — allow server to boot so health check can still respond
+    return;
   }
 
   try {
     await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 8000,
+      serverSelectionTimeoutMS: 10000,
     });
-    console.log(' MongoDB connected successfully');
+    console.log('✅ MongoDB connected successfully');
   } catch (err) {
-    console.error('MongoDB connection error:', err.message || err);
+    console.error('❌ MongoDB connection error:', err.message || err);
     console.error('Troubleshooting:');
-    console.error('1. Verify your database username and password in backend/.env');
-    console.error('2. In MongoDB Atlas, ensure Network Access allows your current IP (or 0.0.0.0/0 for development)');
-    console.error('3. Verify network/firewall permits outbound connections to port 27017\n');
-    process.exit(1);
+    console.error('1. Set MONGODB_URI in Render → Environment Variables');
+    console.error('2. In MongoDB Atlas, add 0.0.0.0/0 to Network Access → IP Allowlist');
+    console.error('3. Verify your Atlas username and password are correct');
+    console.error('⚠️  Server will continue without DB — API calls needing DB will fail until reconnected\n');
+    // Do NOT call process.exit(1) — Render will keep restarting which helps nothing
+    // Instead schedule a reconnect attempt
+    setTimeout(() => {
+      console.log('🔄 Retrying MongoDB connection...');
+      connectDB();
+    }, 15000);
   }
 }
 
